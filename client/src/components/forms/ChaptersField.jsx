@@ -76,7 +76,7 @@ export default function ChaptersField({ initial = [], errors = {} }) {
     <fieldset className="fieldset fieldset--group chapters">
       <legend className="fieldset__legend">Capítulos</legend>
       <p className="field__hint">
-        Opcional. Si el cuento está dividido en capítulos, cargalos acá: en el sitio aparecen con un índice. El texto
+        Opcional. Si el relato está dividido en capítulos, cargalos acá: en el sitio aparecen uno después del otro, con su título. El texto
         principal (arriba) queda como introducción y puede quedar vacío.
       </p>
 

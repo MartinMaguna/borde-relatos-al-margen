@@ -16,6 +16,7 @@ import ApplicationsAdminPage from '../pages/panel/ApplicationsAdminPage.jsx';
 import MessagesAdminPage from '../pages/panel/MessagesAdminPage.jsx';
 import SupportersAdminPage from '../pages/panel/SupportersAdminPage.jsx';
 import { CATEGORIES, SITE_NAME } from '../lib/site.js';
+import { siteLoader } from '../lib/siteSettings.js';
 import { aboutLoader, categoryLoader, homeLoader, notFoundLoader, postLoader } from './loaders.js';
 import {
   adminMessagesLoader,
@@ -75,6 +76,9 @@ export const routes = [
   },
   {
     path: '/',
+    // Ajustes del sitio (orden de secciones, mensajes, redes): una vez, para todo el sitio público.
+    id: 'site',
+    loader: siteLoader,
     element: <RootLayout />,
     hydrateFallbackElement: <InitialLoading />,
     children: [

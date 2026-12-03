@@ -35,7 +35,7 @@ describe('Layout accesible', () => {
 
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     const links = within(nav).getAllByRole('link', { hidden: true });
-    expect(links.map((l) => l.textContent)).toEqual(['Inicio', 'Poesía', 'Cuentos', 'Talleres', 'Convocatorias', 'Acerca', 'Contacto']);
+    expect(links.map((l) => l.textContent)).toEqual(['Inicio', 'Poesía', 'Relatos', 'Talleres', 'Convocatorias', 'Acerca', 'Contacto']);
     expect(within(nav).getByRole('link', { name: 'Inicio', hidden: true })).toHaveAttribute('aria-current', 'page');
   });
 
@@ -81,7 +81,7 @@ describe('Vistas públicas', () => {
     await renderRoute('/');
 
     const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(h2).toEqual(['Poesía', 'Cuentos', 'Talleres', 'Convocatorias']);
+    expect(h2).toEqual(['Poesía', 'Relatos', 'Talleres', 'Convocatorias']);
     expect(screen.getByRole('heading', { level: 3, name: 'Orilla' })).toBeInTheDocument();
     expect(screen.getByText('Por ahora no hay talleres anunciados.')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Poesía' })).toBeInTheDocument();

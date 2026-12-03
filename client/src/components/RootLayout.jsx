@@ -2,7 +2,8 @@ import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import MainNav from './MainNav.jsx';
 import SupportersSection from './SupportersSection.jsx';
 import { InstagramIcon, YoutubeIcon } from './icons.jsx';
-import { SOCIAL_LINKS } from '../lib/site.js';
+import { SOCIAL_NETWORKS } from '../lib/site.js';
+import { useSiteSettings } from '../lib/siteSettings.js';
 import { useLoadingAnnouncement, useRouteFocus } from '../a11y/hooks.js';
 
 const SOCIAL_ICONS = { instagram: InstagramIcon, youtube: YoutubeIcon };
@@ -18,6 +19,8 @@ export default function RootLayout() {
   const isPoemOrStory = /^\/(poesia|cuentos)\/[^/]+\/?$/.test(pathname);
   useRouteFocus();
   const isLoading = useLoadingAnnouncement();
+  const { social } = useSiteSettings();
+  const socialLinks = SOCIAL_NETWORKS.filter((s) => social?.[s.network]).map((s) => ({ ...s, url: social[s.network] }));
 
   return (
     <>
@@ -47,19 +50,21 @@ export default function RootLayout() {
         {!isPoemOrStory && <SupportersSection />}
         <div className="container site-footer__bar">
           <p className="site-footer__name">Relatos al margen</p>
-          {/* Íconos con nombre accesible: "Relatos al margen en Instagram". */}
-          <ul className="social-links" aria-label="Redes sociales">
-            {SOCIAL_LINKS.map((s) => {
-              const Icon = SOCIAL_ICONS[s.network];
-              return (
-                <li key={s.network}>
-                  <a href={s.url} className="social-links__link" aria-label={`Relatos al margen en ${s.label}`}>
-                    <Icon />
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+          {/* Íconos con nombre accesible ("Relatos al margen en Instagram"); solo las redes con dirección cargada en el panel. */}
+          {socialLinks.length > 0 && (
+            <ul className="social-links" aria-label="Redes sociales">
+              {socialLinks.map((s) => {
+                const Icon = SOCIAL_ICONS[s.network];
+                return (
+                  <li key={s.network}>
+                    <a href={s.url} className="social-links__link" aria-label={`Relatos al margen en ${s.label}`}>
+                      <Icon />
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </footer>
 

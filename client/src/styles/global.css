@@ -1976,6 +1976,28 @@ main:focus {
   max-width: min(100%, 22.5rem);
 }
 
+/* ---------- Logos del pie: centrados; en computadora, un 50 % más grandes ---------- */
+.supporters__groups {
+  justify-items: center;
+  text-align: center;
+}
+
+.supporters__list {
+  justify-content: center;
+}
+
+@media (min-width: 48rem) {
+  .supporters__logo {
+    max-height: 6.75rem;
+    max-width: min(100%, 22.5rem);
+  }
+
+  .supporters__group--impulsan .supporters__logo {
+    max-height: 10.125rem;
+    max-width: min(100%, 33.75rem);
+  }
+}
+
 /* ---------- Talleres: recuadro de información destacada ---------- */
 .highlight-box {
   margin: 0 0 var(--space-5);
@@ -2134,4 +2156,29 @@ main:focus {
   font-size: 0.9375rem;
   color: var(--ink-muted);
   max-width: var(--measure);
+}
+
+/* Panel → Textos del sitio: orden de las secciones. */
+.section-order {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.section-order__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border: var(--stroke-hairline) solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.section-order__label {
+  font-weight: 700;
 }

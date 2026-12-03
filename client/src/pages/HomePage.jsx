@@ -3,7 +3,7 @@ import PostCard from '../components/PostCard.jsx';
 import CallBanner from '../components/CallBanner.jsx';
 import GeometricArt from '../components/GeometricArt.jsx';
 import { useDocumentTitle } from '../a11y/hooks.js';
-import { CATEGORIES } from '../lib/site.js';
+import { orderedCategories, useSiteSettings } from '../lib/siteSettings.js';
 
 /**
  * Portada: presentación y últimas publicaciones de cada categoría.
@@ -12,6 +12,8 @@ import { CATEGORIES } from '../lib/site.js';
  */
 export default function HomePage() {
   const { latest } = useLoaderData();
+  // Orden de las secciones y mensajes de secciones vacías: se eligen en el panel.
+  const settings = useSiteSettings();
   useDocumentTitle(null);
 
   return (
@@ -25,7 +27,7 @@ export default function HomePage() {
         <GeometricArt className="hero__art" />
       </div>
 
-      {CATEGORIES.map((category) => {
+      {orderedCategories(settings.sectionOrder).map((category) => {
         const posts = latest[category.slug] ?? [];
         const headingId = `seccion-${category.slug}`;
         // Talleres y convocatorias: cada uno a todo el ancho, con el formato de la portada.
@@ -46,7 +48,7 @@ export default function HomePage() {
                 ))}
               </ul>
             ) : (
-              <p className="muted">{category.empty}</p>
+              <p className="muted notice--multiline">{settings.empty[category.slug] || category.empty}</p>
             )}
             {/* Después de las publicaciones: primero se ve qué hay, después cómo seguir. */}
             <p className="section__more">

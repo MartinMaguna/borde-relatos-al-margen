@@ -158,7 +158,7 @@ export default function PostFormPage() {
         <SelectField
           name="category"
           label="Categoría"
-          hint="Si elegís Cuentos, podés dividirlo en capítulos; en Convocatorias y Talleres aparecen las fechas y el formulario de postulación."
+          hint="Si elegís Relatos, podés dividirlo en capítulos; en Convocatorias y Talleres aparecen las fechas y el formulario de postulación."
           options={CATEGORY_OPTIONS}
           defaultValue={post.category}
           onChange={(e) => setCategory(e.target.value)}
@@ -202,7 +202,7 @@ export default function PostFormPage() {
           name="body"
           label="Texto"
           rows={16}
-          hint={`${category === 'cuentos' ? 'Si el cuento tiene capítulos (más abajo), este texto es la introducción y puede quedar vacío. ' : ''}Atajos: Control+B negrita, Control+I cursiva, Control+K enlace.`}
+          hint={`${category === 'cuentos' ? 'Si el relato tiene capítulos (más abajo), este texto es la introducción y puede quedar vacío. ' : ''}Atajos: Control+B negrita, Control+I cursiva, Control+K enlace.`}
           defaultValue={post.body}
           error={fieldErrors.body}
           previewClassName={`prose prose--${category}`}

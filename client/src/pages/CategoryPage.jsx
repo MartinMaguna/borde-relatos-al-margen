@@ -3,10 +3,12 @@ import PostCard from '../components/PostCard.jsx';
 import CallBanner from '../components/CallBanner.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { useDocumentTitle } from '../a11y/hooks.js';
+import { useSiteSettings } from '../lib/siteSettings.js';
 
 /** Listado paginado de una categoría (Poesía, Cuentos, Talleres, Convocatorias). */
 export default function CategoryPage({ category }) {
-  const { posts, meta, emptyText } = useLoaderData();
+  const { posts, meta } = useLoaderData();
+  const settings = useSiteSettings();
   const { page, totalPages, total } = meta;
   const pageLabel = totalPages > 1 ? `página ${page} de ${totalPages}` : null;
   const isCalls = Boolean(category.banner);
@@ -38,7 +40,7 @@ export default function CategoryPage({ category }) {
           ))}
         </ul>
       ) : (
-        <p className="notice notice--multiline">{total > 0 ? 'No hay publicaciones en esta página.' : emptyText || category.empty}</p>
+        <p className="notice notice--multiline">{total > 0 ? 'No hay publicaciones en esta página.' : settings.empty[category.slug] || category.empty}</p>
       )}
 
       <Pagination page={page} totalPages={totalPages} basePath={`/${category.slug}`} />

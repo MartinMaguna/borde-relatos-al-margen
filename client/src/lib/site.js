@@ -11,15 +11,16 @@ export const CATEGORIES = [
     label: 'Poesía',
     intro: '',
     seeAll: 'Ver toda la poesía',
-    empty: 'Todavía no hay poemas publicados.',
+    empty: 'Las primeras publicaciones están a punto de escribirse.',
     centered: true, // listado en una columna centrada (las publicaciones se centran siempre)
   },
   {
+    // La URL y la API siguen usando "cuentos" (no se rompen los enlaces); en el sitio se llama "Relatos".
     slug: 'cuentos',
-    label: 'Cuentos',
+    label: 'Relatos',
     intro: '',
-    seeAll: 'Ver todos los cuentos',
-    empty: 'Todavía no hay cuentos publicados.',
+    seeAll: 'Ver todos los relatos',
+    empty: 'Las primeras publicaciones están a punto de escribirse.',
     centered: true,
   },
   {
@@ -42,13 +43,17 @@ export const CATEGORIES = [
 
 export const CATEGORY_BY_SLUG = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c]));
 
-/** Elementos del menú principal, en el orden pedido. */
-export const NAV_ITEMS = [
-  { to: '/', label: 'Inicio' },
-  ...CATEGORIES.map((c) => ({ to: `/${c.slug}`, label: c.label })),
-  { to: '/acerca', label: 'Acerca' },
-  { to: '/contacto', label: 'Contacto' },
-];
+/** Elementos del menú principal: las secciones en el orden elegido en el panel. */
+export function navItems(categories = CATEGORIES) {
+  return [
+    { to: '/', label: 'Inicio' },
+    ...categories.map((c) => ({ to: `/${c.slug}`, label: c.label })),
+    { to: '/acerca', label: 'Acerca' },
+    { to: '/contacto', label: 'Contacto' },
+  ];
+}
+
+export const NAV_ITEMS = navItems();
 
 /**
  * Grupos de logos al pie del sitio, en el orden en que se muestran
@@ -63,11 +68,8 @@ export const SUPPORTER_GROUPS = [
 
 export const PAGE_SIZE = 10;
 
-/**
- * Redes sociales del pie. PENDIENTE: reemplazar por las cuentas reales de Relatos al margen
- * (por ahora llevan a la portada de cada red).
- */
-export const SOCIAL_LINKS = [
-  { network: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/' },
-  { network: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/' },
+/** Redes del pie. Las direcciones se cargan en el panel ("Textos del sitio"); sin dirección, el ícono no se muestra. */
+export const SOCIAL_NETWORKS = [
+  { network: 'instagram', label: 'Instagram' },
+  { network: 'youtube', label: 'YouTube' },
 ];

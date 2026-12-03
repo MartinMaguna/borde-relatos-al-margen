@@ -5,7 +5,7 @@ import { expectNoA11yViolations, hasHorizontalScroll, waitForView } from './help
 const PAGES = [
   { path: '/', h1: 'Relatos al margen' },
   { path: '/poesia', h1: 'Poesía' },
-  { path: '/cuentos', h1: 'Cuentos' },
+  { path: '/cuentos', h1: 'Relatos' },
   { path: '/talleres', h1: 'Talleres' },
   { path: '/convocatorias', h1: 'Convocatorias' },
   { path: '/poesia/orilla', h1: 'Orilla' },
@@ -59,9 +59,9 @@ test.describe('Teclado y foco', () => {
     await waitForView(page);
     if (isMobile) await page.getByRole('button', { name: 'Menú' }).click();
 
-    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Cuentos' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Cuentos' })).toBeFocused();
-    await expect(page).toHaveTitle('Cuentos · Relatos al margen');
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Relatos' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Relatos' })).toBeFocused();
+    await expect(page).toHaveTitle('Relatos · Relatos al margen');
   });
 
   test('menú: en móvil se abre y cierra con el botón y Escape; en escritorio siempre visible', async ({ page, isMobile }) => {

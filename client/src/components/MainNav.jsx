@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { NavLink } from 'react-router';
-import { NAV_ITEMS } from '../lib/site.js';
+import { navItems } from '../lib/site.js';
+import { orderedCategories, useSiteSettings } from '../lib/siteSettings.js';
 
 /**
  * Menú principal.
@@ -11,6 +12,8 @@ import { NAV_ITEMS } from '../lib/site.js';
  * - NavLink agrega aria-current="page" al enlace de la página actual.
  */
 export default function MainNav() {
+  // Las secciones van en el orden elegido en el panel ("Textos del sitio").
+  const items = navItems(orderedCategories(useSiteSettings().sectionOrder));
   const [open, setOpen] = useState(false);
   const buttonRef = useRef(null);
   const listId = useId();
@@ -44,7 +47,7 @@ export default function MainNav() {
       </button>
 
       <ul id={listId} className="main-nav__list" hidden={!open}>
-        {NAV_ITEMS.map((item) => (
+        {items.map((item) => (
           <li key={item.to}>
             <NavLink to={item.to} end={item.to === '/'} onClick={() => setOpen(false)}>
               {item.label}

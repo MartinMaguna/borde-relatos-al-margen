@@ -17,18 +17,42 @@ beforeEach(async () => {
   agent = await loginAgent(app);
 });
 
-test('el mensaje de Convocatorias vacías se edita desde el panel y vuelve al de siempre si queda vacío', async () => {
+test('textos del sitio: mensajes de secciones vacías, redes y orden se editan desde el panel', async () => {
   const initial = (await request(app).get('/api/settings')).body.data;
-  assert.equal(initial.convocatoriasEmpty, 'En este momento no hay convocatorias abiertas.');
+  assert.equal(initial.empty.poesia, 'Las primeras publicaciones están a punto de escribirse.');
+  assert.equal(initial.empty.cuentos, 'Las primeras publicaciones están a punto de escribirse.');
+  assert.equal(initial.empty.convocatorias, 'En este momento no hay convocatorias abiertas.');
+  assert.deepEqual(initial.social, { instagram: '', youtube: '' });
+  assert.deepEqual(initial.sectionOrder, ['poesia', 'cuentos', 'talleres', 'convocatorias']);
 
-  assert.equal((await request(app).put('/api/admin/settings').send({ convocatoriasEmpty: 'X' })).status, 401);
-  const saved = await agent.put('/api/admin/settings').send({ convocatoriasEmpty: 'Pronto abrimos la próxima convocatoria.' });
+  assert.equal((await request(app).put('/api/admin/settings').send({})).status, 401);
+  const saved = await agent.put('/api/admin/settings').send({
+    poesiaEmpty: 'Pronto, poemas.',
+    convocatoriasEmpty: '',
+    instagramUrl: 'https://www.instagram.com/relatosalmargen',
+    youtubeUrl: '',
+    sectionOrder: ['talleres', 'cuentos', 'poesia', 'convocatorias'],
+  });
   assert.equal(saved.status, 200);
-  assert.equal((await request(app).get('/api/settings')).body.data.convocatoriasEmpty, 'Pronto abrimos la próxima convocatoria.');
-  assert.equal((await agent.get('/api/admin/settings')).body.data.convocatoriasEmpty, 'Pronto abrimos la próxima convocatoria.');
+  const pub = (await request(app).get('/api/settings')).body.data;
+  assert.equal(pub.empty.poesia, 'Pronto, poemas.');
+  assert.equal(pub.empty.convocatorias, 'En este momento no hay convocatorias abiertas.', 'vacío = texto por defecto');
+  assert.deepEqual(pub.social, { instagram: 'https://www.instagram.com/relatosalmargen', youtube: '' });
+  assert.deepEqual(pub.sectionOrder, ['talleres', 'cuentos', 'poesia', 'convocatorias']);
 
-  await agent.put('/api/admin/settings').send({ convocatoriasEmpty: '' });
-  assert.equal((await request(app).get('/api/settings')).body.data.convocatoriasEmpty, 'En este momento no hay convocatorias abiertas.');
+  const admin = (await agent.get('/api/admin/settings')).body.data;
+  assert.equal(admin.poesiaEmpty, 'Pronto, poemas.');
+  assert.equal(admin.defaults.empty.poesia, 'Las primeras publicaciones están a punto de escribirse.');
+});
+
+test('valida las redes y el orden de las secciones', async () => {
+  const res = await agent.put('/api/admin/settings').send({
+    instagramUrl: 'https://otro-sitio.com/x',
+    youtubeUrl: 'no-es-un-enlace',
+    sectionOrder: ['poesia', 'poesia', 'talleres', 'convocatorias'],
+  });
+  assert.equal(res.status, 400);
+  assert.deepEqual(res.body.error.details.map((d) => d.field).sort(), ['instagramUrl', 'sectionOrder', 'youtubeUrl']);
 });
 
 test('los talleres tienen un bloque de información destacada (en el detalle, no en los listados); otras categorías no', async () => {

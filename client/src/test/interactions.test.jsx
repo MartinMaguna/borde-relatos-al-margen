@@ -313,8 +313,11 @@ describe('Panel: mensajes y logos', () => {
 });
 
 describe('Pie y orden del artículo', () => {
-  test('el pie dice "Relatos al margen" y tiene Instagram y YouTube', async () => {
-    mockApi({ '/posts/poesia/orilla': ok(poem) });
+  test('el pie dice "Relatos al margen" y tiene Instagram y YouTube (los enlaces del panel)', async () => {
+    mockApi({
+      '/posts/poesia/orilla': ok(poem),
+      '/settings': ok({ social: { instagram: 'https://www.instagram.com/relatos', youtube: 'https://www.youtube.com/@relatos' } }),
+    });
     await renderRoute('/poesia/orilla');
     const footer = screen.getByRole('contentinfo');
     const name = footer.querySelector('.site-footer__name');
@@ -574,7 +577,7 @@ describe('Textos editables e información destacada', () => {
   const empty = { page: 1, limit: 10, total: 0, totalPages: 0 };
 
   test('Convocatorias sin publicaciones muestra el mensaje editado en el panel (o el de siempre)', async () => {
-    mockApi({ '/posts?category=convocatorias&page=1&limit=10': ok([], empty), '/settings': ok({ convocatoriasEmpty: 'Pronto abrimos la próxima.' }) });
+    mockApi({ '/posts?category=convocatorias&page=1&limit=10': ok([], empty), '/settings': ok({ empty: { convocatorias: 'Pronto abrimos la próxima.' } }) });
     await renderRoute('/convocatorias');
     expect(screen.getByText('Pronto abrimos la próxima.')).toBeInTheDocument();
   });
@@ -585,22 +588,67 @@ describe('Textos editables e información destacada', () => {
     expect(screen.getByText('En este momento no hay convocatorias abiertas.')).toBeInTheDocument();
   });
 
-  test('panel: "Textos del sitio" guarda el mensaje de Convocatorias y lo anuncia', async () => {
+  test('panel: "Textos del sitio" edita mensajes, redes y orden de las secciones', async () => {
+    const defaults = {
+      empty: {
+        poesia: 'Las primeras publicaciones están a punto de escribirse.',
+        cuentos: 'Las primeras publicaciones están a punto de escribirse.',
+        talleres: 'Por ahora no hay talleres anunciados.',
+        convocatorias: 'En este momento no hay convocatorias abiertas.',
+      },
+    };
     const calls = mockApi({
       ...ME,
-      '/admin/settings': ok({ convocatoriasEmpty: '', defaults: { convocatoriasEmpty: 'En este momento no hay convocatorias abiertas.' } }),
-      'PUT /admin/settings': ok({ convocatoriasEmpty: 'Nuevo texto' }),
+      '/admin/settings': ok({
+        poesiaEmpty: '',
+        cuentosEmpty: '',
+        talleresEmpty: '',
+        convocatoriasEmpty: '',
+        instagramUrl: '',
+        youtubeUrl: '',
+        sectionOrder: ['poesia', 'cuentos', 'talleres', 'convocatorias'],
+        defaults,
+      }),
+      'PUT /admin/settings': ok({}),
     });
     await renderRoute('/panel/textos');
     expect(screen.getByRole('navigation', { name: 'Panel' })).toHaveTextContent('Textos del sitio');
-    const field = screen.getByRole('textbox', { name: /Convocatorias: mensaje cuando no hay ninguna/ });
-    expect(field).toHaveAccessibleDescription(/En este momento no hay convocatorias abiertas/);
+    expect(screen.getByRole('textbox', { name: /^Relatos/ })).toHaveAccessibleDescription(/Las primeras publicaciones están a punto de escribirse/);
     expect(await axeViolations()).toEqual([]);
+
     const user = userEvent.setup();
-    await user.type(field, 'Nuevo texto');
+    await user.type(screen.getByRole('textbox', { name: /^Convocatorias/ }), 'Nuevo texto');
+    await user.type(screen.getByRole('textbox', { name: /^Instagram/ }), 'https://www.instagram.com/relatos');
+    // Talleres sube dos lugares: queda primero. El foco sigue a la sección movida.
+    await user.click(screen.getByRole('button', { name: 'Subir Talleres' }));
+    await user.click(screen.getByRole('button', { name: 'Subir Talleres' }));
+    expect(screen.getByRole('button', { name: 'Bajar Talleres' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Talleres pasó al lugar 1'));
+
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Se guardaron los textos del sitio.'));
-    expect(calls.find((c) => c.method === 'PUT').body).toEqual({ convocatoriasEmpty: 'Nuevo texto' });
+    const body = calls.find((c) => c.method === 'PUT').body;
+    expect(body.sectionOrder).toEqual(['talleres', 'poesia', 'cuentos', 'convocatorias']);
+    expect(body.convocatoriasEmpty).toBe('Nuevo texto');
+    expect(body.instagramUrl).toBe('https://www.instagram.com/relatos');
+    expect(body.youtubeUrl).toBe('');
+  });
+
+  test('el orden del panel se aplica al menú y a la portada; sin enlaces, no hay íconos de redes', async () => {
+    mockApi({
+      '/posts/latest?perCategory=3': ok({ poesia: [], cuentos: [], talleres: [], convocatorias: [] }),
+      '/settings': ok({ sectionOrder: ['talleres', 'cuentos', 'poesia', 'convocatorias'], empty: { poesia: 'Pronto, poemas.' } }),
+    });
+    await renderRoute('/');
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    expect(within(nav).getAllByRole('link', { hidden: true }).map((l) => l.textContent)).toEqual([
+      'Inicio', 'Talleres', 'Relatos', 'Poesía', 'Convocatorias', 'Acerca', 'Contacto',
+    ]);
+    const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(h2.slice(0, 3)).toEqual(['Talleres', 'Relatos', 'Poesía']);
+    expect(screen.getByRole('region', { name: 'Poesía' })).toHaveTextContent('Pronto, poemas.');
+    expect(screen.getByRole('region', { name: 'Relatos' })).toHaveTextContent('Las primeras publicaciones están a punto de escribirse.');
+    expect(screen.queryByRole('list', { name: 'Redes sociales' })).toBeNull();
   });
 
   test('un taller con información destacada la muestra en un recuadro con nombre, antes del texto', async () => {

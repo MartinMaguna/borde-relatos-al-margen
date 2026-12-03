@@ -1,16 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLoaderData, useRevalidator } from 'react-router';
 import { api } from '../../api/client.js';
 import { useAnnounce } from '../../a11y/Announcer.jsx';
 import { useDocumentTitle } from '../../a11y/hooks.js';
 import ErrorSummary from '../../components/forms/ErrorSummary.jsx';
-import { TextArea } from '../../components/forms/fields.jsx';
+import { Fieldset, TextArea, TextField } from '../../components/forms/fields.jsx';
 import { errorsByField, errorsFromApi } from '../../components/forms/errors.js';
+import { CATEGORY_BY_SLUG } from '../../lib/site.js';
+import { orderedCategories } from '../../lib/siteSettings.js';
 
 /**
- * Textos del sitio que no pertenecen a una publicación (por ahora, el mensaje
- * de Convocatorias cuando no hay ninguna). Al guardar se queda en la vista y
- * confirma, como la página Acerca.
+ * Textos y ajustes del sitio que no pertenecen a una publicación:
+ * - mensaje de cada sección cuando no tiene publicaciones;
+ * - enlaces de Instagram y YouTube del pie (sin enlace, el ícono no se muestra);
+ * - orden de las secciones en el menú y en la portada.
+ *
+ * El orden se cambia con "Subir" / "Bajar" (funciona con teclado y lector de
+ * pantalla, a diferencia de arrastrar): el foco sigue a la sección movida y
+ * el cambio se anuncia. Al guardar, la vista se queda y confirma.
  */
 export default function SiteTextsPage() {
   const { settings } = useLoaderData();
@@ -19,8 +26,28 @@ export default function SiteTextsPage() {
   const [errors, setErrors] = useState([]);
   const [saved, setSaved] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [order, setOrder] = useState(() => orderedCategories(settings.sectionOrder).map((c) => c.slug));
+  const pendingFocus = useRef(null);
   const fieldErrors = errorsByField(errors);
   useDocumentTitle(`${errors.length ? 'Error: ' : ''}Textos del sitio · Panel`);
+
+  useEffect(() => {
+    const target = pendingFocus.current;
+    pendingFocus.current = null;
+    if (!target) return;
+    // Si el botón usado ya no está (la sección quedó primera o última), el foco va al otro.
+    (document.getElementById(`orden-${target.slug}-${target.dir}`) ??
+      document.getElementById(`orden-${target.slug}-${target.dir === 'subir' ? 'bajar' : 'subir'}`))?.focus();
+  }, [order]);
+
+  function move(index, delta) {
+    const next = [...order];
+    const [slug] = next.splice(index, 1);
+    next.splice(index + delta, 0, slug);
+    pendingFocus.current = { slug, dir: delta < 0 ? 'subir' : 'bajar' };
+    setOrder(next);
+    announce(`${CATEGORY_BY_SLUG[slug].label} pasó al lugar ${index + delta + 1}. Guardá los cambios para aplicarlo.`);
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -28,8 +55,17 @@ export default function SiteTextsPage() {
     setSubmitting(true);
     setSaved(null);
     const form = new FormData(event.currentTarget);
+    const get = (name) => String(form.get(name) ?? '').trim();
     try {
-      await api('/admin/settings', { method: 'PUT', body: { convocatoriasEmpty: String(form.get('convocatoriasEmpty') ?? '').trim() } });
+      await api('/admin/settings', {
+        method: 'PUT',
+        body: {
+          ...Object.fromEntries(order.map((slug) => [`${slug}Empty`, get(`${slug}Empty`)])),
+          instagramUrl: get('instagramUrl'),
+          youtubeUrl: get('youtubeUrl'),
+          sectionOrder: order,
+        },
+      });
       setErrors([]);
       const message = 'Se guardaron los textos del sitio.';
       setSaved(message);
@@ -46,27 +82,87 @@ export default function SiteTextsPage() {
   return (
     <div className="form-page">
       <h1 tabIndex={-1}>Textos del sitio</h1>
-      <p className="lead">Mensajes que aparecen en el sitio y no forman parte de una publicación.</p>
+      <p className="lead">Mensajes, redes y orden de las secciones. No forman parte de ninguna publicación.</p>
 
       {saved && <p className="notice notice--success">{saved}</p>}
       <ErrorSummary errors={errors} />
 
       <form onSubmit={handleSubmit} noValidate className="form">
-        <TextArea
-          name="convocatoriasEmpty"
-          label="Convocatorias: mensaje cuando no hay ninguna"
-          optional
-          rows={3}
-          maxLength={1000}
-          hint={
-            <>
-              Se muestra en la página <Link to="/convocatorias">Convocatorias</Link> cuando no hay convocatorias publicadas. Si
-              lo dejás vacío, dice: «{settings.defaults.convocatoriasEmpty}»
-            </>
-          }
-          defaultValue={settings.convocatoriasEmpty}
-          error={fieldErrors.convocatoriasEmpty}
-        />
+        <Fieldset
+          legend="Mensaje cuando una sección no tiene publicaciones"
+          hint="Se muestra en la portada y en la página de la sección. Si lo dejás vacío, se usa el texto de siempre (indicado debajo de cada campo)."
+        >
+          {orderedCategories(order).map((category) => (
+            <TextArea
+              key={category.slug}
+              name={`${category.slug}Empty`}
+              label={category.label}
+              optional
+              rows={2}
+              maxLength={1000}
+              hint={`Texto de siempre: «${settings.defaults.empty[category.slug]}»`}
+              defaultValue={settings[`${category.slug}Empty`]}
+              error={fieldErrors[`${category.slug}Empty`]}
+            />
+          ))}
+          <p className="field__hint">
+            <Link to="/convocatorias">Ver la página Convocatorias</Link>
+          </p>
+        </Fieldset>
+
+        <Fieldset legend="Redes sociales" hint="Íconos al pie de todas las páginas. Si dejás un enlace vacío, ese ícono no se muestra.">
+          <TextField
+            name="instagramUrl"
+            label="Instagram"
+            type="url"
+            optional
+            spellCheck={false}
+            hint="Dirección completa, por ejemplo https://www.instagram.com/relatosalmargen"
+            defaultValue={settings.instagramUrl}
+            error={fieldErrors.instagramUrl}
+          />
+          <TextField
+            name="youtubeUrl"
+            label="YouTube"
+            type="url"
+            optional
+            spellCheck={false}
+            hint="Dirección completa, por ejemplo https://www.youtube.com/@relatosalmargen"
+            defaultValue={settings.youtubeUrl}
+            error={fieldErrors.youtubeUrl}
+          />
+        </Fieldset>
+
+        <Fieldset legend="Orden de las secciones" hint="Así aparecen en el menú y en la portada. Inicio, Acerca y Contacto quedan fijos.">
+          <ol className="section-order" id="campo-sectionOrder" tabIndex={-1}>
+            {order.map((slug, i) => {
+              const { label } = CATEGORY_BY_SLUG[slug];
+              return (
+                <li key={slug} className="section-order__item">
+                  <span className="section-order__label">{label}</span>
+                  <span className="button-group">
+                    {i > 0 && (
+                      <button id={`orden-${slug}-subir`} type="button" className="button button--secondary button--small" onClick={() => move(i, -1)}>
+                        Subir <span className="visually-hidden">{label}</span>
+                      </button>
+                    )}
+                    {i < order.length - 1 && (
+                      <button id={`orden-${slug}-bajar`} type="button" className="button button--secondary button--small" onClick={() => move(i, 1)}>
+                        Bajar <span className="visually-hidden">{label}</span>
+                      </button>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          {fieldErrors.sectionOrder && (
+            <p className="field__error">
+              <span className="field__error-prefix">Error:</span> {fieldErrors.sectionOrder}
+            </p>
+          )}
+        </Fieldset>
+
         <button type="submit" className="button">
           {submitting ? 'Guardando…' : 'Guardar cambios'}
         </button>
