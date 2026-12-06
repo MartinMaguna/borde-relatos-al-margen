@@ -1,4 +1,4 @@
-import { data } from 'react-router';
+import { data, redirect } from 'react-router';
 import { api, ApiError } from '../api/client.js';
 import { PAGE_SIZE } from '../lib/site.js';
 
@@ -59,4 +59,10 @@ export async function aboutLoader({ request }) {
 
 export function notFoundLoader() {
   throw data({ message: 'No encontramos la página que buscás.' }, { status: 404 });
+}
+
+/** /obra?sala=1 era la dirección de la pantalla de la sala: ahora es /sala. */
+export function obraLoader({ request }) {
+  if (new URL(request.url).searchParams.get('sala') === '1') throw redirect('/sala');
+  return null;
 }

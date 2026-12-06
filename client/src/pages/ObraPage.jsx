@@ -1,17 +1,14 @@
-import { useSearchParams } from 'react-router';
 import { useDocumentTitle } from '../a11y/hooks.js';
 import Obra from '../components/Obra.jsx';
-import { TITULO } from '../obra/poema.js';
 import { useTemaClaro } from '../obra/useVersos.js';
 
 /**
- * Pieza 1 · «La forma de las cadenas» como página suelta (sin cabecera ni pie del sitio).
- * /obra?sala=1: la pantalla del museo (muro de versos, QR y sonido que arranca solo).
+ * /obra: «La forma de las cadenas» dentro del sitio (con su encabezado), bajo
+ * «Presentación del Laboratorio: Cuerpo, relato y poesía». Sin entrada en el menú:
+ * se llega por el QR de la pared. Tema claro, como la invitación.
  */
 export default function ObraPage() {
-  const [params] = useSearchParams();
-  const sala = params.get('sala') === '1';
   useTemaClaro();
-  useDocumentTitle(sala ? `${TITULO} · Sala` : TITULO);
-  return <Obra modo={sala ? 'sala' : 'pagina'} />;
+  useDocumentTitle('Cuerpo, relato y poesía');
+  return <Obra modo="pagina" />;
 }

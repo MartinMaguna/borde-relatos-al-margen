@@ -4,8 +4,18 @@ Videoinstalación generativa y poesía colectiva de *Relatos al margen*,
 para la presentación del Laboratorio *Cuerpo, relato y poesía*
 (Biblioteca Nacional de Uruguay, jueves 10 de diciembre, 18:00).
 
-- La obra: <https://relatosalmargen.org/obra>, y también en la portada, entre el encabezado y la primera sección (sin entrada en el menú)
-- Modo sala (pantalla del museo, con sonido): <https://relatosalmargen.org/obra?sala=1>
+- La obra: <https://relatosalmargen.org/obra> (dentro del sitio, con su encabezado; sin entrada en el menú)
+- Pantalla de la sala: <https://relatosalmargen.org/sala> (la dirección anterior, `/obra?sala=1`, lleva ahí)
+
+### Cómo funciona hoy (ajustes posteriores al prompt)
+- Ciclo de **5 minutos** según el reloj del dispositivo (18:00, 18:05…):
+  - los primeros 76 s se lee **«La forma de las cadenas»**: voz grabada, intérprete sin distorsión y versos sincronizados;
+  - el resto del ciclo se lee la **poesía colectiva** de «Escribamos entonces»: un verso por vez, dicho con la voz en español del dispositivo (síntesis de voz del navegador).
+- Cada verso aparece en cursiva sobre la imagen y en imprenta debajo, con el título de lo que se lee («La forma de las cadenas» o «Poesía colectiva»).
+- **Sonido encendido desde el inicio.** Si el navegador lo bloquea hasta un gesto, empieza con el primer toque o tecla en la página. Un botón chico (ícono de parlante) lo apaga y lo vuelve a encender. No hay control de volumen ni de pausa.
+- Los tiempos de cada verso se midieron sobre la grabación (pausas de la voz).
+- Quien tenga activado «reducir movimiento» en su sistema ve las capas quietas, actualizadas con cada verso.
+
 - Escribamos entonces: <https://relatosalmargen.org/escribamos-entonces>
 - Moderación: <https://relatosalmargen.org/panel/versos> (con la sesión del panel)
 
@@ -130,7 +140,7 @@ Para cambiar una pista, reemplazá el archivo con el mismo nombre.
 2. Abrí Chrome en modo quiosco, con sonido sin gesto:
 
    ```powershell
-   & "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk --autoplay-policy=no-user-gesture-required "https://relatosalmargen.org/obra?sala=1"
+   & "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk --autoplay-policy=no-user-gesture-required "https://relatosalmargen.org/sala"
    ```
 
    Sin esa opción, tocá «Iniciar la obra con sonido» una vez.
@@ -144,7 +154,7 @@ Para cambiar una pista, reemplazá el archivo con el mismo nombre.
 
 ### Ajustes de tiempo
 En `client/src/obra/poema.js`:
-- `CICLO_S` (180);
+- `CICLO_S` (300);
 - `DURACION_VOZ_S` (76);
 - `DURACION_LSU_S` (48);
 - el inicio de cada verso.
@@ -154,7 +164,7 @@ En `client/src/obra/poema.js`:
 ## 3. Verificación
 - Tests de servidor (`npm test -w server`) y de cliente (`npm test -w client`).
 - Prueba en navegador real:
-  - `/obra` en el ancho de un celular: sin solicitudes de audio hasta tocar «Sonido»;
-  - `/obra?sala=1`: muro, QR y controles de sonido;
+  - `/obra` en el ancho de un celular: encabezado del sitio, título, botón de sonido y la obra;
+  - `/sala`: muro, QR y sonido;
   - `/escribamos-entonces`: enviar, rechazar un enlace, límite de 20 s.
 - Un verso enviado aparece en el muro de la sala en la siguiente consulta, y al ocultarlo desaparece.

@@ -377,7 +377,7 @@ Ver [docs/accesibilidad.md](docs/accesibilidad.md).
 
 ## Videoinstalación «La forma de las cadenas» y «Escribamos entonces»
 
-- La obra está en la portada (entre el encabezado y la primera sección), en `/obra` y en `/obra?sala=1` (pantalla del museo: muro de versos, QR y sonido que arranca solo). Fuera de la sala, el sonido se enciende con «Sonido».
+- `/obra`: la obra dentro del sitio (sin entrada en el menú). `/sala`: la pantalla del museo (muro de versos y QR). Ciclo de 5 minutos: «La forma de las cadenas» y, el resto del tiempo, la lectura en voz alta de la poesía colectiva. Sonido encendido desde el inicio, con un botón para apagarlo.
 - Secciones: en el panel → Textos del sitio se ordenan y se habilitan o deshabilitan (una sección deshabilitada no aparece en el menú ni en la portada; sus páginas siguen abriendo por enlace directo).
 - `/escribamos-entonces`: poesía colectiva. Moderación en el panel → Versos.
 - Prompt, puesta en marcha y verificación: [docs/obra-escribamos.md](docs/obra-escribamos.md).

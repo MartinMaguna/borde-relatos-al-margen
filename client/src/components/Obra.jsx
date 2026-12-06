@@ -1,23 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
 import '@fontsource/caveat/latin-500.css';
 import '../styles/obra.css';
-import { DURACION_LSU_S, TITULO, VERSOS, enLectura, faseDelCiclo, horaCorta, proximaLectura, versoEn } from '../obra/poema.js';
+import { DURACION_LSU_S, TITULO, VERSOS, enLectura, faseDelCiclo, versoEn } from '../obra/poema.js';
+import { LectorColectivo } from '../obra/colectiva.js';
 import { useVersos } from '../obra/useVersos.js';
 import { cargarMotor, cargarQr, cargarSonido } from '../obra/cargar.js';
 
 const TICK_MS = 250;
 export const RUTA_ESCRIBAMOS = '/escribamos-entonces';
+const TITULO_COLECTIVA = 'Poesía colectiva';
 
 const prefiereMenosMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-/** Estado de la obra según el reloj, recalculado cada 250 ms. */
+/** Estado de «La forma de las cadenas» según el reloj. */
 function leerReloj() {
-  const ahora = Date.now();
-  const fase = faseDelCiclo(ahora);
+  const fase = faseDelCiclo(Date.now());
   const lectura = enLectura(fase);
   const { indice, progreso } = versoEn(fase);
-  return { fase, lectura, verso: indice, progreso, proxima: horaCorta(proximaLectura(ahora)) };
+  return { fase, lectura, verso: indice, progreso };
 }
 
 /** Lleva el video LSU al punto de la lectura (sin distorsión) o lo deja en bucle (con distorsión). */
@@ -38,76 +38,91 @@ function sincronizarVideo(video, { lectura, fase }) {
   }
 }
 
-/** Crea el sonido una sola vez (si el módulo ya cargó), con el volumen elegido. */
-function crearSonido({ moduloSonidoRef, sonidoRef, volumenRef }) {
-  if (!sonidoRef.current && moduloSonidoRef.current) {
-    sonidoRef.current = new moduloSonidoRef.current.Sonido();
-    sonidoRef.current.setVolumen(volumenRef.current / 100);
-  }
-  return sonidoRef.current;
+/** Ícono del botón de sonido: parlante con ondas (encendido) o tachado (apagado). */
+function IconoSonido({ encendido }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+      {encendido ? (
+        <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      ) : (
+        <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      )}
+    </svg>
+  );
 }
 
 /**
- * «La forma de las cadenas», en tres modos:
- *   - "pagina" (/obra): página suelta, sin cabecera ni pie del sitio.
- *   - "sala" (/obra?sala=1): pantalla del museo; muro de versos, QR y sonido que arranca solo.
- *   - "portada": dentro de la página de inicio, entre el encabezado y las secciones.
+ * «La forma de las cadenas».
+ *   - "pagina" (/obra): dentro del sitio, con su encabezado.
+ *   - "sala" (/sala): pantalla del museo; muro de versos y QR a la derecha.
  *
- * Sonido: en la sala intenta arrancar solo (con la opción de quiosco de Chrome lo logra;
- * si el navegador lo bloquea, aparece «Iniciar la obra con sonido»). En la página y en la
- * portada empieza apagado y lo enciende la persona con «Sonido»: los navegadores solo dejan
- * sonar audio después de un gesto. Hasta que no se enciende, no se descarga ningún audio.
+ * Ciclo de 5 minutos según el reloj: los primeros 76 s, «La forma de las cadenas» (voz
+ * grabada, intérprete sin distorsión y versos sincronizados); el resto, la poesía
+ * colectiva de «Escribamos entonces», verso por verso (dicha con la voz del dispositivo).
+ * Cada verso aparece en cursiva sobre la imagen y en imprenta debajo, con su título.
+ *
+ * Sonido: encendido desde el inicio. Si el navegador lo bloquea hasta un gesto, empieza
+ * con el primer toque o tecla de la persona en la página. Un botón chico lo apaga.
  */
 export default function Obra({ modo = 'pagina' }) {
   const sala = modo === 'sala';
-  const portada = modo === 'portada';
 
   const [reloj, setReloj] = useState(leerReloj);
-  const [pausado, setPausado] = useState(prefiereMenosMovimiento);
+  const [colectiva, setColectiva] = useState('');
   const [conHydra, setConHydra] = useState(false);
-  const [sonido, setSonido] = useState({ activo: false, bloqueado: false, volumen: 80 });
+  // activo: suena. bloqueado: el navegador espera un gesto. apagado: la persona lo apagó.
+  const [sonido, setSonido] = useState({ activo: false, bloqueado: false, apagado: false });
   const [qr, setQr] = useState(null);
-  // En la portada, menos consultas: la obra es una parte más de la página.
-  const { versos } = useVersos(portada ? 15000 : undefined);
+  const { versos } = useVersos();
 
   const escenarioRef = useRef(null);
   const videoRef = useRef(null);
   const hydraRef = useRef(null);
-  const motorRef = useRef(null);
+  const botonSonidoRef = useRef(null);
   const moduloSonidoRef = useRef(null);
   const sonidoRef = useRef(null);
-  const volumenRef = useRef(sonido.volumen);
-  const refsSonido = { moduloSonidoRef, sonidoRef, volumenRef };
+  const versosRef = useRef([]);
+  const lectorRef = useRef(null);
+  // Deja de esperar el primer gesto (cuando la persona ya usó el botón de sonido).
+  const quitarEscuchaRef = useRef(() => {});
   // Objeto compartido con el motor (lo lee en cada cuadro, sin pasar por React).
-  const estadoRef = useRef({ lectura: false, verso: -1, progreso: 0, colectivos: [] });
-  const pausadoRef = useRef(pausado);
+  const estadoRef = useRef({ lectura: false, verso: -1, progreso: 0, colectiva: null });
 
-  // Los versos colectivos más recientes, para el margen de la obra.
   useEffect(() => {
-    estadoRef.current.colectivos = versos.slice(-8).map((v) => v.text);
+    versosRef.current = versos.map((v) => v.text);
   }, [versos]);
 
-  // Reloj: cada 250 ms. React solo se vuelve a dibujar cuando cambia algo visible.
+  // Reloj: cada 250 ms. React solo se vuelve a dibujar cuando cambia el texto visible.
   useEffect(() => {
+    lectorRef.current ??= new LectorColectivo();
     const id = setInterval(() => {
       const r = leerReloj();
+      const lector = lectorRef.current;
+      const voz = sonidoRef.current;
+      let texto = '';
+      if (r.lectura) {
+        lector.pausar();
+        estadoRef.current.colectiva = null;
+      } else {
+        const c = lector.actualizar(Date.now(), versosRef.current, voz?.sonando ? (t) => voz.decir(t) : null);
+        estadoRef.current.colectiva = c;
+        texto = c.texto;
+      }
       Object.assign(estadoRef.current, { lectura: r.lectura, verso: r.verso, progreso: r.progreso });
       sincronizarVideo(videoRef.current, r);
-      sonidoRef.current?.actualizar(r);
-      setReloj((prev) => (prev.lectura === r.lectura && prev.verso === r.verso && prev.proxima === r.proxima ? prev : r));
+      voz?.actualizar(r);
+      setReloj((prev) => (prev.lectura === r.lectura && prev.verso === r.verso ? prev : r));
+      setColectiva(texto);
     }, TICK_MS);
     return () => clearInterval(id);
   }, []);
 
-  // Con el movimiento en pausa, la imagen se actualiza solo al cambiar de verso.
-  useEffect(() => {
-    if (pausado) motorRef.current?.redibujar();
-  }, [pausado, reloj.verso, reloj.lectura]);
-
-  // Capas generativas (hydra + p5): se cargan aparte.
+  // Capas generativas (hydra + p5): se cargan aparte. Con "reducir movimiento", quietas.
   useEffect(() => {
     let cancelado = false;
     let motor = null;
+    let redibujo = null;
     cargarMotor()
       .then(({ iniciarMotor }) =>
         iniciarMotor({ escenario: escenarioRef.current, video: videoRef.current, lienzoHydra: hydraRef.current, estado: estadoRef.current }),
@@ -115,44 +130,54 @@ export default function Obra({ modo = 'pagina' }) {
       .then((m) => {
         motor = m;
         if (cancelado) return m.destruir();
-        motorRef.current = m;
-        if (pausadoRef.current) m.pausar();
         setConHydra(m.conHydra);
+        if (prefiereMenosMovimiento()) {
+          m.pausar();
+          // Imagen fija que se actualiza con cada verso.
+          redibujo = setInterval(() => m.redibujar(), 1000);
+        }
       })
       .catch((err) => console.warn('No se pudieron cargar las capas generativas:', err));
     return () => {
       cancelado = true;
+      clearInterval(redibujo);
       motor?.destruir();
-      motorRef.current = null;
     };
   }, []);
 
-  useEffect(() => {
-    pausadoRef.current = pausado;
-    if (pausado) motorRef.current?.pausar();
-    else motorRef.current?.reanudar();
-  }, [pausado]);
-
-  // Sonido: el módulo (pequeño, sin audio) se carga ya, para que al tocar «Sonido» la
-  // reproducción empiece dentro del mismo gesto (Safari lo exige). En la sala, arranca solo.
+  // Sonido: encendido desde el inicio.
   useEffect(() => {
     let cancelado = false;
+    const eventos = ['pointerdown', 'keydown'];
+    // Primer gesto en la página (que no sea el botón de sonido, que tiene su propio manejo).
+    const alPrimerGesto = (event) => {
+      if (botonSonidoRef.current?.contains(event.target)) return;
+      quitarEscucha();
+      sonidoRef.current?.iniciar().then((ok) => {
+        if (!cancelado) setSonido((s) => ({ ...s, activo: ok, bloqueado: !ok }));
+      });
+    };
+    const quitarEscucha = () => eventos.forEach((e) => document.removeEventListener(e, alPrimerGesto, true));
+    quitarEscuchaRef.current = quitarEscucha;
+
     cargarSonido()
       .then(async (modulo) => {
         if (cancelado) return;
         moduloSonidoRef.current = modulo;
-        if (!sala) return;
-        const instancia = crearSonido({ moduloSonidoRef, sonidoRef, volumenRef });
-        const arranco = await instancia.iniciar();
-        if (!cancelado) setSonido((s) => ({ ...s, activo: arranco, bloqueado: !arranco }));
+        sonidoRef.current = new modulo.Sonido();
+        const ok = await sonidoRef.current.iniciar();
+        if (cancelado) return;
+        setSonido((s) => ({ ...s, activo: ok, bloqueado: !ok }));
+        if (!ok) eventos.forEach((e) => document.addEventListener(e, alPrimerGesto, true));
       })
       .catch(() => {});
     return () => {
       cancelado = true;
+      quitarEscucha();
       sonidoRef.current?.destruir();
       sonidoRef.current = null;
     };
-  }, [sala]);
+  }, []);
 
   // QR y pantalla siempre encendida: solo en la sala.
   useEffect(() => {
@@ -179,70 +204,64 @@ export default function Obra({ modo = 'pagina' }) {
     };
   }, [sala]);
 
-  async function encenderSonido() {
+  async function encender() {
+    quitarEscuchaRef.current();
     // Si se toca antes de que cargue el módulo (conexión lenta), se carga ahora.
     if (!moduloSonidoRef.current) moduloSonidoRef.current = await cargarSonido();
-    const instancia = crearSonido(refsSonido);
-    if (!instancia) return;
+    sonidoRef.current ??= new moduloSonidoRef.current.Sonido();
     // play() se llama dentro del gesto de la persona: el navegador lo permite.
-    const arranco = await instancia.iniciar();
-    setSonido((s) => ({ ...s, activo: arranco, bloqueado: !arranco }));
+    const ok = await sonidoRef.current.iniciar();
+    setSonido({ activo: ok, bloqueado: !ok, apagado: false });
   }
 
   function alternarSonido() {
+    quitarEscuchaRef.current();
     if (sonido.activo) {
       sonidoRef.current?.detener();
-      setSonido((s) => ({ ...s, activo: false }));
+      setSonido({ activo: false, bloqueado: false, apagado: true });
     } else {
-      encenderSonido();
+      encender();
     }
   }
 
-  function cambiarVolumen(event) {
-    const volumen = Number(event.target.value);
-    volumenRef.current = volumen;
-    sonidoRef.current?.setVolumen(volumen / 100);
-    setSonido((s) => ({ ...s, volumen }));
-  }
-
-  const versoActual = reloj.lectura && reloj.verso >= 0 ? VERSOS[reloj.verso].texto : null;
-  const estadoTexto = reloj.lectura ? 'Lectura del poema en curso' : `Próxima lectura a las ${reloj.proxima}`;
+  const titulo = reloj.lectura ? TITULO : TITULO_COLECTIVA;
+  const versoVisible = reloj.lectura ? (reloj.verso >= 0 ? VERSOS[reloj.verso].texto : '') : colectiva;
   const clase = `obra obra--${modo}${reloj.lectura ? ' obra--lectura' : ''}${conHydra ? ' obra--hydra' : ''}`;
 
-  const controles = (
-    <div className="obra__controles">
-      <button type="button" className="obra__boton" aria-pressed={sonido.activo} onClick={alternarSonido}>
-        Sonido
-      </button>
-      <label className="obra__volumen">
-        <span>Volumen</span>
-        <input type="range" min="0" max="100" step="5" value={sonido.volumen} onChange={cambiarVolumen} />
-      </label>
-      <button type="button" className="obra__boton" aria-pressed={pausado} onClick={() => setPausado((p) => !p)}>
-        Pausar movimiento
-      </button>
-    </div>
+  const botonSonido = (
+    <button
+      ref={botonSonidoRef}
+      type="button"
+      className="obra__sonido"
+      aria-pressed={sonido.activo}
+      onClick={alternarSonido}
+      title={sonido.activo ? 'Apagar el sonido' : 'Encender el sonido'}
+    >
+      <IconoSonido encendido={sonido.activo} />
+      <span className="visually-hidden">Sonido</span>
+    </button>
   );
 
   const pieza = (
     <div className="obra__pieza">
       <div className="obra__encabezado">
-        {portada ? (
-          <div className="obra__titulos">
-            <p className="obra__laboratorio">Presentación del Laboratorio:</p>
-            <h2 id="obra-titulo" className="obra__tema">
-              Cuerpo, relato y poesía
-            </h2>
-          </div>
-        ) : (
-          <div className="obra__titulos">
-            <h1 className="obra__sitio">Relatos al margen</h1>
-            <div className="obra__regla" aria-hidden="true" />
-            <p className="obra__laboratorio">Presentación del Laboratorio:</p>
+        <div className="obra__titulos">
+          {sala && (
+            <>
+              <h1 className="obra__sitio">Relatos al margen</h1>
+              <div className="obra__regla" aria-hidden="true" />
+            </>
+          )}
+          <p className="obra__laboratorio">Presentación del Laboratorio:</p>
+          {sala ? (
             <p className="obra__tema">Cuerpo, relato y poesía</p>
-          </div>
-        )}
-        {controles}
+          ) : (
+            <h1 tabIndex={-1} className="obra__tema">
+              Cuerpo, relato y poesía
+            </h1>
+          )}
+        </div>
+        {botonSonido}
       </div>
 
       <figure className="obra__escenario">
@@ -264,36 +283,16 @@ export default function Obra({ modo = 'pagina' }) {
           </div>
           <div ref={escenarioRef} className="obra__p5" aria-hidden="true" />
         </div>
+        {/* En imprenta, debajo de la imagen: el título de lo que se lee y el verso de ese momento. */}
         <figcaption className="obra__pie-escenario">
-          <span className="obra__poema-titulo">{TITULO}</span>
-          <span className="obra__estado">{estadoTexto}</span>
-          <span className="obra__subtitulo">{versoActual ?? ' '}</span>
+          <span className="obra__poema-titulo">{titulo}</span>
+          <span className="obra__subtitulo">{versoVisible || ' '}</span>
         </figcaption>
       </figure>
 
-      {!sala && (
-        <>
-          <details className="obra__poema">
-            <summary>Leer el poema</summary>
-            {portada ? <h3>{TITULO}</h3> : <h2>{TITULO}</h2>}
-            <p>
-              {VERSOS.map((v, i) => (
-                <span key={v.t}>
-                  {v.texto}
-                  {i < VERSOS.length - 1 && <br />}
-                </span>
-              ))}
-            </p>
-          </details>
-          <p className="obra__enlace">
-            <Link to={RUTA_ESCRIBAMOS}>Escribamos entonces</Link>
-          </p>
-        </>
-      )}
-
-      {sala && sonido.bloqueado && (
+      {sala && sonido.bloqueado && !sonido.apagado && (
         <div className="obra__inicio">
-          <button type="button" className="button" onClick={encenderSonido}>
+          <button type="button" className="button" onClick={encender}>
             Iniciar la obra con sonido
           </button>
         </div>
@@ -301,42 +300,34 @@ export default function Obra({ modo = 'pagina' }) {
     </div>
   );
 
-  if (portada) {
-    return (
-      <section className={clase} aria-labelledby="obra-titulo">
-        <div className="obra__main">{pieza}</div>
-      </section>
-    );
-  }
+  if (!sala) return <div className={clase}>{pieza}</div>;
 
   return (
     <div className={clase}>
       <main id="contenido" className="obra__main">
         {pieza}
-        {sala && (
-          <aside className="obra__muro" aria-labelledby="muro-titulo">
-            <h2 id="muro-titulo" className="obra__muro-titulo">
-              Escribamos entonces
-            </h2>
-            <p className="obra__muro-bajada">Poesía colectiva</p>
-            <ol className="obra__muro-versos">
-              {versos.map((v) => (
-                <li key={v.id}>{v.text}</li>
-              ))}
-            </ol>
-            <div className="obra__qr">
-              {qr && <img src={qr} alt="Código QR hacia Escribamos entonces" width="160" height="160" />}
-              <p>
-                Escaneá y sumá tu verso
-                <br />
-                <span className="obra__qr-url">
-                  {window.location.host}
-                  {RUTA_ESCRIBAMOS}
-                </span>
-              </p>
-            </div>
-          </aside>
-        )}
+        <aside className="obra__muro" aria-labelledby="muro-titulo">
+          <h2 id="muro-titulo" className="obra__muro-titulo">
+            Escribamos entonces
+          </h2>
+          <p className="obra__muro-bajada">Poesía colectiva</p>
+          <ol className="obra__muro-versos">
+            {versos.map((v) => (
+              <li key={v.id}>{v.text}</li>
+            ))}
+          </ol>
+          <div className="obra__qr">
+            {qr && <img src={qr} alt="Código QR hacia Escribamos entonces" width="160" height="160" />}
+            <p>
+              Escaneá y sumá tu verso
+              <br />
+              <span className="obra__qr-url">
+                {window.location.host}
+                {RUTA_ESCRIBAMOS}
+              </span>
+            </p>
+          </div>
+        </aside>
       </main>
     </div>
   );

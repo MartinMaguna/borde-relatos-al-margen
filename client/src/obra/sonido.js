@@ -1,32 +1,48 @@
 import { DURACION_VOZ_S } from './poema.js';
 
 /**
- * Sonido de la obra: en la sala (/obra?sala=1) arranca solo; en la página y en la portada, al tocar «Sonido».
+ * Sonido de la obra. Arranca encendido: si el navegador no deja sonar audio sin un
+ * gesto, empieza con el primer toque o tecla de la persona en la página. El botón
+ * «Sonido» lo apaga y lo vuelve a encender.
  *
  * - Música: las cuatro pistas en secuencia, en bucle. Suena siempre.
- * - Voz: durante la lectura (los primeros 76 s de cada ciclo), sincronizada
- *   con el reloj. Mientras habla, la música baja.
- *
- * Fuera de la sala, la persona lo enciende con «Sonido»: hasta entonces no se crea
- * ningún <audio> y no se descarga ningún archivo de sonido.
+ * - «La forma de las cadenas»: la voz grabada, en los primeros 76 s de cada ciclo,
+ *   sincronizada con el reloj (igual que los versos en pantalla).
+ * - Poesía colectiva: el resto del ciclo, cada verso de «Escribamos entonces» se
+ *   dice con la voz en español del dispositivo (síntesis de voz del navegador).
+ * Mientras se habla, la música baja.
  */
 export const PISTAS = ['/instalacion/musica-1.mp3', '/instalacion/musica-2.mp3', '/instalacion/musica-3.mp3', '/instalacion/musica-4.mp3'];
 export const VOZ = '/instalacion/voz.m4a';
 
-const MUSICA_EN_LECTURA = 0.15; // proporción del volumen mientras se lee
-const DESFASE_TOLERADO = 0.6; // segundos
+const MUSICA_MIENTRAS_HABLA = 0.15; // proporción del volumen de la música
+const VOLUMEN = 0.8;
+const DESFASE_TOLERADO = 0.5; // segundos entre la voz y el reloj antes de corregir (corregir seguido hace saltos)
+const PREFERIDAS = ['es-UY', 'es-AR', 'es-419', 'es-US', 'es-MX', 'es-ES'];
+
+/** La voz en español más cercana (Uruguay, Río de la Plata, Latinoamérica, España). */
+function vozEnEspanol() {
+  const voces = globalThis.speechSynthesis?.getVoices?.() ?? [];
+  const es = voces.filter((v) => v.lang?.toLowerCase().startsWith('es'));
+  for (const lang of PREFERIDAS) {
+    const v = es.find((x) => x.lang.toLowerCase() === lang.toLowerCase());
+    if (v) return v;
+  }
+  return es[0] ?? null;
+}
 
 export class Sonido {
   constructor() {
     this.pista = 0;
-    this.volumen = 0.8;
-    this.silenciado = false;
-    this.nivelMusica = 1; // 1 = volumen pleno; baja durante la lectura
+    this.nivelMusica = 1; // 1 = volumen pleno; baja mientras se habla
+    this.hablando = false;
     this.musica = new Audio(PISTAS[0]);
     this.musica.preload = 'auto';
     this.musica.addEventListener('ended', () => this.siguiente());
     this.voz = new Audio(VOZ);
     this.voz.preload = 'auto';
+    // Las voces del sistema se cargan aparte: se piden ya.
+    globalThis.speechSynthesis?.getVoices?.();
     this.aplicarVolumen();
   }
 
@@ -46,41 +62,66 @@ export class Sonido {
     }
   }
 
-  /** Apaga la música y la voz (se retoman con iniciar()). */
+  /** Apaga todo (música, voz grabada y síntesis); se retoma con iniciar(). */
   detener() {
     this.musica.pause();
     this.voz.pause();
+    this.callar();
   }
 
   get sonando() {
     return !this.musica.paused;
   }
 
-  setSilenciado(valor) {
-    this.silenciado = valor;
-    this.musica.muted = valor;
-    this.voz.muted = valor;
-  }
-
-  setVolumen(valor) {
-    this.volumen = valor;
-    this.aplicarVolumen();
-  }
-
   aplicarVolumen() {
-    this.musica.volume = Math.max(0, Math.min(1, this.volumen * this.nivelMusica));
-    this.voz.volume = Math.max(0, Math.min(1, this.volumen));
+    this.musica.volume = Math.max(0, Math.min(1, VOLUMEN * this.nivelMusica));
+    this.voz.volume = VOLUMEN;
+  }
+
+  callar() {
+    if (this.hablando) globalThis.speechSynthesis?.cancel();
+    this.hablando = false;
+  }
+
+  /**
+   * Dice un verso de la poesía colectiva. Devuelve una promesa que se cumple al terminar,
+   * o null si no hay síntesis de voz o el sonido está apagado.
+   */
+  decir(texto) {
+    const sintesis = globalThis.speechSynthesis;
+    if (!this.sonando || !sintesis || typeof SpeechSynthesisUtterance === 'undefined') return null;
+    sintesis.cancel();
+    const frase = new SpeechSynthesisUtterance(texto);
+    const voz = vozEnEspanol();
+    if (voz) frase.voice = voz;
+    frase.lang = voz?.lang ?? 'es-UY';
+    frase.rate = 0.9;
+    frase.volume = VOLUMEN;
+    this.hablando = true;
+    return new Promise((resolve) => {
+      const terminar = () => {
+        this.hablando = false;
+        resolve();
+      };
+      frase.onend = terminar;
+      frase.onerror = terminar;
+      sintesis.speak(frase);
+    });
   }
 
   /** Se llama cada 250 ms con la fase del ciclo (segundos). */
   actualizar({ lectura, fase }) {
     if (!this.sonando) return;
-    // La música baja o sube de a poco (~1,5 s), sin cortes.
-    const objetivo = lectura ? MUSICA_EN_LECTURA : 1;
+    if (lectura) this.callar(); // la poesía colectiva no se superpone con el poema
+
+    // La música baja mientras se habla y sube después, de a poco (~1,5 s), sin cortes.
+    const habla = (lectura && fase < DURACION_VOZ_S) || this.hablando;
+    const objetivo = habla ? MUSICA_MIENTRAS_HABLA : 1;
     this.nivelMusica += Math.sign(objetivo - this.nivelMusica) * Math.min(0.15, Math.abs(objetivo - this.nivelMusica));
     this.aplicarVolumen();
 
     if (lectura && fase < DURACION_VOZ_S) {
+      // Al arrancar se ubica en el punto exacto; después solo se corrige si se desfasó.
       if (this.voz.paused || Math.abs(this.voz.currentTime - fase) > DESFASE_TOLERADO) this.voz.currentTime = fase;
       if (this.voz.paused) this.voz.play().catch(() => {});
     } else if (!this.voz.paused) {
@@ -89,8 +130,7 @@ export class Sonido {
   }
 
   destruir() {
-    this.musica.pause();
-    this.voz.pause();
+    this.detener();
     this.musica.removeAttribute('src');
     this.voz.removeAttribute('src');
   }

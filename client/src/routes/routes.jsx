@@ -17,10 +17,11 @@ import MessagesAdminPage from '../pages/panel/MessagesAdminPage.jsx';
 import SupportersAdminPage from '../pages/panel/SupportersAdminPage.jsx';
 import VersesAdminPage from '../pages/panel/VersesAdminPage.jsx';
 import ObraPage from '../pages/ObraPage.jsx';
+import SalaPage from '../pages/SalaPage.jsx';
 import EscribamosPage from '../pages/EscribamosPage.jsx';
 import { CATEGORIES, SITE_NAME } from '../lib/site.js';
 import { siteLoader } from '../lib/siteSettings.js';
-import { aboutLoader, categoryLoader, homeLoader, notFoundLoader, postLoader } from './loaders.js';
+import { aboutLoader, categoryLoader, homeLoader, notFoundLoader, obraLoader, postLoader } from './loaders.js';
 import {
   adminMessagesLoader,
   adminVersesLoader,
@@ -80,7 +81,7 @@ export const routes = [
     ],
   },
   // Videoinstalación y poesía colectiva: páginas sueltas, sin la cabecera ni el pie del sitio.
-  { path: '/obra', element: <ObraPage />, errorElement: <ErrorPage /> },
+  { path: '/sala', element: <SalaPage />, errorElement: <ErrorPage /> },
   { path: '/escribamos-entonces', element: <EscribamosPage />, errorElement: <ErrorPage /> },
   {
     path: '/',
@@ -101,6 +102,8 @@ export const routes = [
           { path: 'acerca', loader: aboutLoader, element: <AboutPage /> },
           { path: 'contacto', element: <ContactPage /> },
           { path: 'guardados', element: <SavedPage /> },
+          // La obra, dentro del sitio. La dirección vieja de la sala (/obra?sala=1) lleva a /sala.
+          { path: 'obra', loader: obraLoader, element: <ObraPage /> },
           { path: '*', loader: notFoundLoader, element: null },
         ],
       },

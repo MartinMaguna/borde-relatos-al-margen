@@ -3,7 +3,7 @@ import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { resetRouteFocus } from '../a11y/hooks.js';
 
-// La obra (portada, /obra) carga aparte hydra + p5 (WebGL y canvas), el sonido y el QR:
+// La obra (/obra, /sala) carga aparte hydra + p5 (WebGL y canvas), el sonido y el QR:
 // en jsdom no existen. Se reemplazan en todos los tests; obra.test.jsx los redefine para
 // verificar el sonido. Las capas reales se prueban en navegador.
 vi.mock('../obra/cargar.js', () => ({
@@ -14,9 +14,12 @@ vi.mock('../obra/cargar.js', () => ({
     Sonido: class {
       iniciar = async () => false;
       actualizar() {}
-      setVolumen() {}
+      decir() {
+        return null;
+      }
       detener() {}
       destruir() {}
+      sonando = false;
     },
   }),
   cargarQr: async () => ({ default: { toString: async () => '<svg xmlns="http://www.w3.org/2000/svg"/>' } }),

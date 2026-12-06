@@ -2,42 +2,46 @@
  * «La forma de las cadenas»: texto, tiempos de la voz y reloj de la obra.
  *
  * La obra no tiene servidor de tiempo: cada pantalla mira su propio reloj.
- * El ciclo dura 3 minutos y arranca en los minutos múltiplos de 3 de la hora
- * local (18:00:00, 18:03:00…). Los primeros 76 s de cada ciclo se lee el poema.
+ * El ciclo dura 5 minutos y arranca en los minutos múltiplos de 5 de la hora
+ * local (18:00:00, 18:05:00…). Los primeros 76 s se lee «La forma de las cadenas»;
+ * el resto del ciclo se lee la poesía colectiva de «Escribamos entonces».
  */
 
 export const TITULO = 'La forma de las cadenas';
-export const CICLO_S = 180;
+export const CICLO_S = 300;
 export const DURACION_VOZ_S = 76;
 /** El video de la intérprete (LSU) dura menos que la voz: al terminar, queda en su último cuadro. */
 export const DURACION_LSU_S = 48;
 
-/** Inicio de cada verso en la grabación (segundos), medido sobre La_forma_de_las_cadenas.m4a. */
+/**
+ * Inicio de cada verso en la grabación (segundos). Medido sobre voz.m4a: son los
+ * finales de las pausas de la voz (envolvente de volumen en ventanas de 0,1 s).
+ */
 export const VERSOS = [
   { t: 1.4, texto: 'El mundo es un cuadriculado de cadenas,' },
-  { t: 5.0, texto: 'vivimos saltando entre ellas como si quemaran.' },
-  { t: 8.3, texto: 'Nuestros pies descansan en los cuadrados de concreto,' },
-  { t: 12.7, texto: 'somos niños tristes que juegan a la rayuela.' },
-  { t: 15.8, texto: 'En la escuela nos enseñan que se mira con los ojos' },
-  { t: 19.9, texto: 'y que se habla con la boca y con los pies se camina,' },
-  { t: 23.6, texto: 'que con las manos se escribe y que es en verso la poesía' },
-  { t: 27.0, texto: 'y que la escriben los poetas porque saben escribir.' },
-  { t: 31.3, texto: 'Escribamos entonces, que es nuestro deber decir,' },
-  { t: 34.5, texto: 'Que se mira con las manos y se escribe con la boca,' },
-  { t: 38.0, texto: 'y que se dice poesía sin letras y sin versear.' },
-  { t: 41.5, texto: 'Y si querés caminar algún día sin cadenas,' },
-  { t: 44.3, texto: 'entendé que hay mil maneras de aprender a caminar,' },
-  { t: 47.3, texto: 'de cojer, de jugar, de comer y de abrazar.' },
-  { t: 50.0, texto: 'Que con ser un puente basta y si no hay manos que tender' },
-  { t: 53.9, texto: 'se tenderán nuestros cuerpos deformes sobre las cadenas' },
-  { t: 57.2, texto: 'y se habrán vuelto de agua y oxidaremos el hierro.' },
-  { t: 60.6, texto: 'Hasta inundar los palacios de un líquido' },
-  { t: 63.0, texto: 'incómodo, sucio, indeseable' },
-  { t: 64.8, texto: 'y mojar los zapatos' },
-  { t: 66.0, texto: 'de sanos y completos ejecutivos alienados' },
-  { t: 68.3, texto: 'que tendrán pánico' },
-  { t: 69.4, texto: 'otra vez y como siempre,' },
-  { t: 71.5, texto: 'de ser padres de un niño que no aprenda a escribir.' },
+  { t: 3.9, texto: 'vivimos saltando entre ellas como si quemaran.' },
+  { t: 7.4, texto: 'Nuestros pies descansan en los cuadrados de concreto,' },
+  { t: 11.0, texto: 'somos niños tristes que juegan a la rayuela.' },
+  { t: 13.8, texto: 'En la escuela nos enseñan que se mira con los ojos' },
+  { t: 17.7, texto: 'y que se habla con la boca y con los pies se camina,' },
+  { t: 20.4, texto: 'que con las manos se escribe y que es en verso la poesía' },
+  { t: 23.4, texto: 'y que la escriben los poetas porque saben escribir.' },
+  { t: 30.0, texto: 'Escribamos entonces, que es nuestro deber decir,' },
+  { t: 33.1, texto: 'Que se mira con las manos y se escribe con la boca,' },
+  { t: 36.1, texto: 'y que se dice poesía sin letras y sin versear.' },
+  { t: 40.0, texto: 'Y si querés caminar algún día sin cadenas,' },
+  { t: 42.7, texto: 'entendé que hay mil maneras de aprender a caminar,' },
+  { t: 45.1, texto: 'de cojer, de jugar, de comer y de abrazar.' },
+  { t: 48.8, texto: 'Que con ser un puente basta y si no hay manos que tender' },
+  { t: 53.6, texto: 'se tenderán nuestros cuerpos deformes sobre las cadenas' },
+  { t: 55.9, texto: 'y se habrán vuelto de agua y oxidaremos el hierro.' },
+  { t: 59.3, texto: 'Hasta inundar los palacios de un líquido' },
+  { t: 61.7, texto: 'incómodo, sucio, indeseable' },
+  { t: 64.1, texto: 'y mojar los zapatos' },
+  { t: 66.3, texto: 'de sanos y completos ejecutivos alienados' },
+  { t: 68.7, texto: 'que tendrán pánico' },
+  { t: 70.1, texto: 'otra vez y como siempre,' },
+  { t: 72.4, texto: 'de ser padres de un niño que no aprenda a escribir.' },
 ];
 
 

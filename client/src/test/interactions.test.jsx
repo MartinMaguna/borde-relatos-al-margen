@@ -654,7 +654,7 @@ describe('Textos editables e información destacada', () => {
       'Inicio', 'Talleres', 'Relatos', 'Poesía', 'Convocatorias', 'Acerca', 'Contacto',
     ]);
     const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(h2.slice(0, 4)).toEqual(['Cuerpo, relato y poesía', 'Talleres', 'Relatos', 'Poesía']);
+    expect(h2.slice(0, 3)).toEqual(['Talleres', 'Relatos', 'Poesía']);
     expect(screen.getByRole('region', { name: 'Poesía' })).toHaveTextContent('Pronto, poemas.');
     expect(screen.getByRole('region', { name: 'Relatos' })).toHaveTextContent('Las primeras publicaciones están a punto de escribirse.');
     expect(screen.queryByRole('list', { name: 'Redes sociales' })).toBeNull();

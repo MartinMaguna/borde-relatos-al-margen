@@ -9,7 +9,7 @@
  * Sin destellos: los cambios de luz son lentos y de bajo contraste (WCAG 2.3.1).
  *
  * `estado` es un objeto mutable que la página actualiza cada 250 ms:
- *   { lectura, verso, progreso, colectivos: string[] }
+ *   { lectura, verso, progreso, colectiva: { texto, progreso, previos } }
  */
 import { VERSOS } from './poema.js';
 import { aBraille } from './braille.js';
@@ -107,8 +107,6 @@ function boceto(contenedor, estado, capas) {
   return (p) => {
     let w = 0;
     let h = 0;
-    // Fuera de la lectura, el margen escribe versos colectivos de a uno.
-    const margen = { indice: 0, desde: 0 };
 
     const medir = () => {
       w = contenedor.clientWidth;
@@ -225,18 +223,10 @@ function boceto(contenedor, estado, capas) {
         braille(actual || 'La forma de las cadenas', indice >= 0 ? estado.progreso : 1);
         versos(previos, actual, estado.progreso);
       } else {
-        const colectivos = estado.colectivos.length ? estado.colectivos : ['Escribamos entonces, que es nuestro deber decir,'];
-        // Un verso nuevo cada 7 s; se escribe en 3,5 s.
-        if (t - margen.desde > 7) {
-          margen.indice = (margen.indice + 1) % colectivos.length;
-          margen.desde = t;
-        }
-        const i = margen.indice % colectivos.length;
-        const progreso = Math.min(1, (t - margen.desde) / 3.5);
-        const previos = [];
-        for (let k = Math.min(3, colectivos.length - 1); k >= 1; k--) previos.push(colectivos[(i - k + colectivos.length) % colectivos.length]);
-        braille(`Escribamos entonces. ${colectivos[i]}`, Math.min(1, (t - margen.desde) / 6.5));
-        versos(previos, colectivos[i], progreso);
+        // Poesía colectiva: el verso que se está leyendo (lo maneja LectorColectivo, en la página).
+        const { texto, progreso, previos } = estado.colectiva ?? { texto: '', progreso: 0, previos: [] };
+        braille(texto, progreso);
+        versos(previos, texto, progreso);
       }
       trazo(t);
       circulos(t);

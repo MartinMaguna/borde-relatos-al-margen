@@ -4,12 +4,8 @@
  * (título, regla fina, foto con marco, braille, manuscrita, círculos y anillos).
  */
 
-/*
- * Tema claro aunque el sistema esté en oscuro: en las páginas sueltas (useTemaClaro pone
- * data-tema en <html>) y en el bloque de la portada (las variables valen solo dentro).
- */
-:root[data-tema='claro'],
-.obra--portada {
+/* Tema claro aunque el sistema esté en oscuro (useTemaClaro pone data-tema en <html>). */
+:root[data-tema='claro'] {
   color-scheme: light;
   --surface: #eeedf3;
   --surface-raised: #fbfbfd;
@@ -109,43 +105,6 @@
   line-height: 1.2;
 }
 
-.obra__controles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.obra__boton {
-  min-height: var(--target-min);
-  min-width: var(--target-min);
-  padding: 0 var(--space-3);
-  border: var(--stroke-rule) solid var(--indigo);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--indigo);
-  font: 700 1rem/1.2 var(--font-text);
-  cursor: pointer;
-}
-.obra__boton[aria-pressed='true'] {
-  background: var(--indigo);
-  color: var(--on-brand);
-}
-
-.obra__volumen {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--target-min);
-  font-weight: 700;
-  color: var(--ink);
-}
-.obra__volumen input {
-  width: 8rem;
-  min-height: var(--target-min);
-  accent-color: var(--indigo);
-}
-
 .obra__escenario {
   margin: var(--space-4) 0 0;
 }
@@ -215,6 +174,25 @@
   display: block;
 }
 
+/* Botón de sonido: chico, redondo, con ícono (44 px de área táctil). */
+.obra__sonido {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  padding: 0;
+  border: var(--stroke-rule) solid var(--indigo);
+  border-radius: var(--radius-circle);
+  background: var(--surface-raised);
+  color: var(--indigo);
+  cursor: pointer;
+}
+.obra__sonido[aria-pressed='true'] {
+  background: var(--indigo);
+  color: var(--on-brand);
+}
+
 .obra__pie-escenario {
   display: grid;
   gap: var(--space-1);
@@ -225,45 +203,10 @@
   font-weight: 700;
   font-size: 1.25rem;
 }
-.obra__estado {
-  color: var(--ink-muted);
-}
 .obra__subtitulo {
   min-height: 1.6em;
-  font-size: 1.125rem;
-}
-
-.obra__poema {
-  margin-top: var(--space-4);
-  max-width: var(--measure);
-}
-.obra__poema summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target-min);
-  font-weight: 700;
-  color: var(--link);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-.obra__poema h2 {
-  margin-top: var(--space-3);
-}
-
-.obra__enlace {
-  margin: var(--space-5) 0 0;
-  padding-top: var(--space-3);
-  border-top: var(--stroke-hairline) solid var(--line);
-}
-.obra__enlace a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target-min);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.375rem;
-  color: var(--link);
+  font-size: 1.25rem;
+  line-height: 1.5;
 }
 
 .obra__inicio {
@@ -304,7 +247,6 @@
   .obra--sala .obra__escenario { margin-top: 2.5vh; }
   .obra--sala .obra__lienzo { width: min(100%, calc(56vh * 740 / 525)); }
   .obra--sala .obra__poema-titulo { font-size: 2.4vh; }
-  .obra--sala .obra__estado { font-size: 2vh; }
   .obra--sala .obra__subtitulo { font-size: 2.8vh; }
   .obra--sala .obra__titulos { padding-right: 0; }
   .obra--sala::before { right: auto; left: 60vw; }
@@ -458,25 +400,19 @@
   }
 }
 
-/* ---------- En la portada: un bloque dentro de la página de inicio ---------- */
-.obra--portada {
+
+/* ---------- /obra: dentro del sitio, debajo del encabezado ---------- */
+.obra--pagina {
   min-height: 0;
-  margin: var(--space-4) 0 var(--space-5);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sheet);
+  padding: var(--space-4) 0 var(--space-5);
+  background: transparent;
 }
-.obra--portada .obra__main {
-  padding: clamp(1rem, 3vw, 2rem);
+.obra--pagina::before {
+  top: var(--space-3);
 }
-.obra--portada .obra__laboratorio {
-  font-size: clamp(1.125rem, 1rem + 0.8vw, 1.5rem);
+.obra--pagina .obra__titulos {
+  flex-basis: 20rem;
 }
-.obra--portada .obra__tema {
+.obra--pagina .obra__tema {
   margin: 0;
-}
-.obra--portada .obra__enlace {
-  margin-top: var(--space-4);
-}
-.obra--portada .obra__titulos {
-  flex-basis: 28rem;
 }

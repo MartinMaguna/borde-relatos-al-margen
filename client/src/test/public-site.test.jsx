@@ -81,9 +81,7 @@ describe('Vistas públicas', () => {
     await renderRoute('/');
 
     const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    // Primero la obra (entre el encabezado y las secciones), después cada categoría.
-    expect(h2).toEqual(['Cuerpo, relato y poesía', 'Poesía', 'Relatos', 'Talleres', 'Convocatorias']);
-    expect(screen.getByRole('region', { name: 'Cuerpo, relato y poesía' })).toHaveTextContent('La forma de las cadenas');
+    expect(h2).toEqual(['Poesía', 'Relatos', 'Talleres', 'Convocatorias']);
     expect(screen.getByRole('heading', { level: 3, name: 'Orilla' })).toBeInTheDocument();
     expect(screen.getByText('Por ahora no hay talleres anunciados.')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Poesía' })).toBeInTheDocument();
