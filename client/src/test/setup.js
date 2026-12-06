@@ -3,6 +3,25 @@ import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { resetRouteFocus } from '../a11y/hooks.js';
 
+// La obra (portada, /obra) carga aparte hydra + p5 (WebGL y canvas), el sonido y el QR:
+// en jsdom no existen. Se reemplazan en todos los tests; obra.test.jsx los redefine para
+// verificar el sonido. Las capas reales se prueban en navegador.
+vi.mock('../obra/cargar.js', () => ({
+  cargarMotor: async () => ({
+    iniciarMotor: async () => ({ conHydra: false, pausar() {}, reanudar() {}, redibujar() {}, destruir() {} }),
+  }),
+  cargarSonido: async () => ({
+    Sonido: class {
+      iniciar = async () => false;
+      actualizar() {}
+      setVolumen() {}
+      detener() {}
+      destruir() {}
+    },
+  }),
+  cargarQr: async () => ({ default: { toString: async () => '<svg xmlns="http://www.w3.org/2000/svg"/>' } }),
+}));
+
 // jsdom no implementa showModal()/close() de <dialog>: reemplazo mínimo para los tests.
 // El comportamiento modal real (foco atrapado, fondo inerte) se verifica en navegador.
 if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {

@@ -625,9 +625,18 @@ describe('Textos editables e información destacada', () => {
     expect(screen.getByRole('button', { name: 'Bajar Talleres' })).toHaveFocus();
     await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Talleres pasó al lugar 1'));
 
+    // Convocatorias se deshabilita: no se mostrará en el menú ni en la portada.
+    const visible = screen.getByRole('checkbox', { name: 'Convocatorias: Habilitada' });
+    expect(visible).toBeChecked();
+    await user.click(visible);
+    expect(visible).not.toBeChecked();
+    expect(screen.getByText('(deshabilitada)')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Convocatorias quedará deshabilitada'));
+
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Se guardaron los textos del sitio.'));
     const body = calls.find((c) => c.method === 'PUT').body;
+    expect(body.hiddenSections).toEqual(['convocatorias']);
     expect(body.sectionOrder).toEqual(['talleres', 'poesia', 'cuentos', 'convocatorias']);
     expect(body.convocatoriasEmpty).toBe('Nuevo texto');
     expect(body.instagramUrl).toBe('https://www.instagram.com/relatos');
@@ -645,10 +654,26 @@ describe('Textos editables e información destacada', () => {
       'Inicio', 'Talleres', 'Relatos', 'Poesía', 'Convocatorias', 'Acerca', 'Contacto',
     ]);
     const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(h2.slice(0, 3)).toEqual(['Talleres', 'Relatos', 'Poesía']);
+    expect(h2.slice(0, 4)).toEqual(['Cuerpo, relato y poesía', 'Talleres', 'Relatos', 'Poesía']);
     expect(screen.getByRole('region', { name: 'Poesía' })).toHaveTextContent('Pronto, poemas.');
     expect(screen.getByRole('region', { name: 'Relatos' })).toHaveTextContent('Las primeras publicaciones están a punto de escribirse.');
     expect(screen.queryByRole('list', { name: 'Redes sociales' })).toBeNull();
+  });
+
+  test('una sección deshabilitada en el panel no aparece en el menú ni en la portada, pero su página sigue abriendo', async () => {
+    mockApi({
+      '/posts/latest?perCategory=3': ok({ poesia: [], cuentos: [], talleres: [], convocatorias: [{ ...poem, category: 'convocatorias' }] }),
+      '/settings': ok({ sectionOrder: ['talleres', 'cuentos', 'poesia', 'convocatorias'], hiddenSections: ['convocatorias'] }),
+      '/posts?category=convocatorias&page=1&limit=10': ok([], { page: 1, limit: 10, total: 0, totalPages: 1 }),
+    });
+    const { router } = await renderRoute('/');
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    expect(within(nav).getAllByRole('link', { hidden: true }).map((l) => l.textContent)).toEqual([
+      'Inicio', 'Talleres', 'Relatos', 'Poesía', 'Acerca', 'Contacto',
+    ]);
+    expect(screen.queryByRole('region', { name: 'Convocatorias' })).toBeNull();
+    await router.navigate('/convocatorias');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Convocatorias' })).toBeInTheDocument();
   });
 
   test('un taller con información destacada la muestra en un recuadro con nombre, antes del texto', async () => {

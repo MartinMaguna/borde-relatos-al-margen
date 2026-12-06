@@ -1,13 +1,14 @@
 import { DURACION_VOZ_S } from './poema.js';
 
 /**
- * Sonido de la obra (solo en la pantalla de la sala, /obra?sala=1).
+ * Sonido de la obra: en la sala (/obra?sala=1) arranca solo; en la página y en la portada, al tocar «Sonido».
  *
  * - Música: las cuatro pistas en secuencia, en bucle. Suena siempre.
  * - Voz: durante la lectura (los primeros 76 s de cada ciclo), sincronizada
  *   con el reloj. Mientras habla, la música baja.
  *
- * En los celulares este módulo no se usa: no se descarga ningún audio.
+ * Fuera de la sala, la persona lo enciende con «Sonido»: hasta entonces no se crea
+ * ningún <audio> y no se descarga ningún archivo de sonido.
  */
 export const PISTAS = ['/instalacion/musica-1.mp3', '/instalacion/musica-2.mp3', '/instalacion/musica-3.mp3', '/instalacion/musica-4.mp3'];
 export const VOZ = '/instalacion/voz.m4a';
@@ -43,6 +44,12 @@ export class Sonido {
     } catch {
       return false;
     }
+  }
+
+  /** Apaga la música y la voz (se retoman con iniciar()). */
+  detener() {
+    this.musica.pause();
+    this.voz.pause();
   }
 
   get sonando() {

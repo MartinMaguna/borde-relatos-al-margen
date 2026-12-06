@@ -6,25 +6,25 @@ import { CICLO_S, VERSOS, enLectura, faseDelCiclo, proximaLectura, versoEn } fro
 import { aBraille, aUnicode } from '../obra/braille.js';
 
 // Las capas generativas (hydra + p5: WebGL y canvas) y el audio se prueban en navegador real.
-const sonido = vi.hoisted(() => ({ creados: 0 }));
+// `permitido`: si el navegador deja sonar el audio (con un gesto de la persona, sí; sin gesto, en la sala, no).
+const sonido = vi.hoisted(() => ({ creados: 0, iniciados: 0, permitido: false }));
 vi.mock('../obra/cargar.js', () => ({
   cargarMotor: async () => ({
     iniciarMotor: async () => ({ conHydra: false, pausar() {}, reanudar() {}, redibujar() {}, destruir() {} }),
   }),
   cargarSonido: async () => ({
-    // Como un navegador que bloquea el sonido sin un gesto de la persona.
     Sonido: class {
       constructor() {
         sonido.creados += 1;
       }
-      iniciar = async () => false;
+      iniciar = async () => {
+        sonido.iniciados += 1;
+        return sonido.permitido;
+      };
       actualizar() {}
-      setSilenciado() {}
       setVolumen() {}
+      detener() {}
       destruir() {}
-      get sonando() {
-        return false;
-      }
     },
   }),
   cargarQr: async () => ({ default: { toString: async () => '<svg xmlns="http://www.w3.org/2000/svg"/>' } }),
@@ -67,7 +67,9 @@ test('braille español: letras, tildes, ñ, mayúsculas y números', () => {
 });
 
 describe('La obra', () => {
-  test('en el celular: sin cabecera ni pie del sitio, sin sonido, con el poema en texto y un único enlace', async () => {
+  test('página suelta: sin cabecera ni pie del sitio, sonido apagado hasta que la persona lo enciende, poema en texto y un único enlace', async () => {
+    sonido.creados = 0;
+    sonido.permitido = true;
     mockApi({ '/verses': ok(VERSOS_API) });
     await renderRoute('/obra');
     expect(screen.getByRole('heading', { level: 1, name: 'Relatos al margen' })).toBeInTheDocument();
@@ -76,8 +78,17 @@ describe('La obra', () => {
     expect(screen.queryByRole('banner')).toBeNull();
     expect(screen.queryByRole('contentinfo')).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Sonido' })).toBeNull();
+    // Sonido: apagado, y sin descargar audio, hasta que la persona lo enciende.
+    const botonSonido = screen.getByRole('button', { name: 'Sonido' });
+    expect(botonSonido).toHaveAttribute('aria-pressed', 'false');
     expect(sonido.creados).toBe(0);
+    const user = userEvent.setup();
+    await user.click(botonSonido);
+    await waitFor(() => expect(botonSonido).toHaveAttribute('aria-pressed', 'true'));
+    expect(sonido.creados).toBe(1);
+    await user.click(botonSonido);
+    expect(botonSonido).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('slider', { name: 'Volumen' })).toBeInTheDocument();
 
     const links = screen.getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual(['Escribamos entonces']);
@@ -86,7 +97,7 @@ describe('La obra', () => {
     // Movimiento: se puede pausar (WCAG 2.2.2).
     const pausa = screen.getByRole('button', { name: 'Pausar movimiento' });
     expect(pausa).toHaveAttribute('aria-pressed', 'false');
-    await userEvent.setup().click(pausa);
+    await user.click(pausa);
     expect(pausa).toHaveAttribute('aria-pressed', 'true');
 
     expect(screen.getByText('Leer el poema')).toBeInTheDocument();
@@ -97,16 +108,23 @@ describe('La obra', () => {
   });
 
   test('modo sala: muro de versos, QR y controles de sonido; si el navegador bloquea el sonido, ofrece iniciarlo', async () => {
+    sonido.creados = 0;
+    sonido.permitido = false; // sin gesto (y sin la opción de quiosco), el navegador bloquea
     mockApi({ '/verses': ok(VERSOS_API) });
     await renderRoute('/obra?sala=1');
     const muro = await screen.findByRole('complementary', { name: 'Escribamos entonces' });
     await waitFor(() => expect(within(muro).getAllByRole('listitem').map((li) => li.textContent)).toEqual(VERSOS_API.map((v) => v.text)));
     expect(within(muro).getByText('Poesía colectiva')).toBeInTheDocument();
     expect(await within(muro).findByRole('img', { name: 'Código QR hacia Escribamos entonces' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sonido' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Sonido' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('slider', { name: 'Volumen' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Iniciar la obra con sonido' })).toBeInTheDocument();
-    expect(sonido.creados).toBeGreaterThan(0);
+    expect(sonido.creados).toBe(1);
+    // Con el gesto de la persona, arranca.
+    sonido.permitido = true;
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Iniciar la obra con sonido' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sonido' })).toHaveAttribute('aria-pressed', 'true'));
+    expect(screen.queryByRole('button', { name: 'Iniciar la obra con sonido' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Escribamos entonces' })).toBeNull();
     expect(await axeViolations()).toEqual([]);
   });

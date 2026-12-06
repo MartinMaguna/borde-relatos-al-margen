@@ -3,10 +3,12 @@ import PostCard from '../components/PostCard.jsx';
 import CallBanner from '../components/CallBanner.jsx';
 import GeometricArt from '../components/GeometricArt.jsx';
 import { useDocumentTitle } from '../a11y/hooks.js';
-import { orderedCategories, useSiteSettings } from '../lib/siteSettings.js';
+import Obra from '../components/Obra.jsx';
+import { useSiteSettings, visibleCategories } from '../lib/siteSettings.js';
 
 /**
- * Portada: presentación y últimas publicaciones de cada categoría.
+ * Portada: presentación, la obra «La forma de las cadenas» y las últimas publicaciones
+ * de cada categoría habilitada.
  * Jerarquía: h1 (sitio) → h2 (categoría) → h3 (cada publicación).
  * Cada <section> se etiqueta con su h2, así aparece como región con nombre.
  */
@@ -27,7 +29,10 @@ export default function HomePage() {
         <GeometricArt className="hero__art" />
       </div>
 
-      {orderedCategories(settings.sectionOrder).map((category) => {
+      {/* Videoinstalación: entre el encabezado y las secciones (no tiene lugar en el menú). */}
+      <Obra modo="portada" />
+
+      {visibleCategories(settings).map((category) => {
         const posts = latest[category.slug] ?? [];
         const headingId = `seccion-${category.slug}`;
         // Talleres y convocatorias: cada uno a todo el ancho, con el formato de la portada.

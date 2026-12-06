@@ -68,3 +68,16 @@ test('los talleres tienen un bloque de información destacada (en el detalle, no
   assert.equal(story.highlight, '');
   assert.equal(story.highlightHtml, '');
 });
+
+test('secciones habilitadas: se deshabilitan desde el panel; al menos una queda habilitada', async () => {
+  assert.deepEqual((await request(app).get('/api/settings')).body.data.hiddenSections, []);
+  const saved = await agent.put('/api/admin/settings').send({ hiddenSections: ['convocatorias'] });
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await request(app).get('/api/settings')).body.data.hiddenSections, ['convocatorias']);
+  assert.deepEqual((await agent.get('/api/admin/settings')).body.data.hiddenSections, ['convocatorias']);
+
+  const all = await agent.put('/api/admin/settings').send({ hiddenSections: ['poesia', 'cuentos', 'talleres', 'convocatorias'] });
+  assert.equal(all.status, 400);
+  assert.match(all.body.error.details[0].message, /al menos una sección/);
+  assert.equal((await agent.put('/api/admin/settings').send({ hiddenSections: ['otra'] })).status, 400);
+});

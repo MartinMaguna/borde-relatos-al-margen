@@ -4,8 +4,12 @@
  * (título, regla fina, foto con marco, braille, manuscrita, círculos y anillos).
  */
 
-/* Tema claro aunque el sistema esté en oscuro (useTemaClaro pone data-tema en <html>). */
-:root[data-tema='claro'] {
+/*
+ * Tema claro aunque el sistema esté en oscuro: en las páginas sueltas (useTemaClaro pone
+ * data-tema en <html>) y en el bloque de la portada (las variables valen solo dentro).
+ */
+:root[data-tema='claro'],
+.obra--portada {
   color-scheme: light;
   --surface: #eeedf3;
   --surface-raised: #fbfbfd;
@@ -452,4 +456,27 @@
   .obra__hydra {
     transition: none;
   }
+}
+
+/* ---------- En la portada: un bloque dentro de la página de inicio ---------- */
+.obra--portada {
+  min-height: 0;
+  margin: var(--space-4) 0 var(--space-5);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sheet);
+}
+.obra--portada .obra__main {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.obra--portada .obra__laboratorio {
+  font-size: clamp(1.125rem, 1rem + 0.8vw, 1.5rem);
+}
+.obra--portada .obra__tema {
+  margin: 0;
+}
+.obra--portada .obra__enlace {
+  margin-top: var(--space-4);
+}
+.obra--portada .obra__titulos {
+  flex-basis: 28rem;
 }

@@ -38,9 +38,15 @@ const settingsInput = z.object({
     .array(z.enum(CATEGORIES))
     .refine((order) => order.length === CATEGORIES.length && new Set(order).size === CATEGORIES.length, 'El orden tiene que incluir cada sección una vez')
     .default([...CATEGORIES]),
+  // Secciones deshabilitadas (no aparecen en el menú ni en la portada). Al menos una queda visible.
+  hiddenSections: z
+    .array(z.enum(CATEGORIES))
+    .refine((hidden) => new Set(hidden).size === hidden.length, 'Cada sección se indica una vez')
+    .refine((hidden) => hidden.length < CATEGORIES.length, 'Dejá al menos una sección habilitada')
+    .default([]),
 });
 
-// GET /api/settings (público): textos, redes y orden de secciones.
+// GET /api/settings (público): textos, redes, orden de secciones y secciones deshabilitadas.
 export const publicSettingsRouter = Router();
 
 publicSettingsRouter.get('/', async (_req, res) => {
@@ -52,11 +58,13 @@ export const adminSettingsRouter = Router();
 
 adminSettingsRouter.get('/', async (_req, res) => {
   const doc = (await SiteSettings.findById('sitio').lean()) ?? {};
+  const current = await currentSettings();
   sendOk(res, {
     ...Object.fromEntries(CATEGORIES.map((c) => [`${c}Empty`, doc[`${c}Empty`] ?? ''])),
     instagramUrl: doc.instagramUrl ?? '',
     youtubeUrl: doc.youtubeUrl ?? '',
-    sectionOrder: (await currentSettings()).sectionOrder,
+    sectionOrder: current.sectionOrder,
+    hiddenSections: current.hiddenSections,
     defaults: DEFAULT_SETTINGS,
   });
 });

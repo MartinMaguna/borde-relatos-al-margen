@@ -17,6 +17,8 @@ export const DEFAULT_SETTINGS = {
   social: { instagram: '', youtube: '' },
   // Orden de las secciones en el menú y en la portada.
   sectionOrder: [...CATEGORIES],
+  // Secciones deshabilitadas: no aparecen en el menú ni en la portada.
+  hiddenSections: [],
 };
 
 const siteSettingsSchema = new mongoose.Schema(
@@ -29,6 +31,7 @@ const siteSettingsSchema = new mongoose.Schema(
     instagramUrl: { type: String, trim: true, default: '' },
     youtubeUrl: { type: String, trim: true, default: '' },
     sectionOrder: { type: [String], default: undefined },
+    hiddenSections: { type: [String], default: undefined },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true },
@@ -50,5 +53,6 @@ export async function currentSettings() {
     empty: Object.fromEntries(CATEGORIES.map((c) => [c, doc[`${c}Empty`] || DEFAULT_SETTINGS.empty[c]])),
     social: { instagram: doc.instagramUrl || '', youtube: doc.youtubeUrl || '' },
     sectionOrder: validOrder(doc.sectionOrder),
+    hiddenSections: (doc.hiddenSections ?? []).filter((c) => CATEGORIES.includes(c)),
   };
 }

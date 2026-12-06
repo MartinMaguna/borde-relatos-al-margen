@@ -4,7 +4,7 @@ Videoinstalación generativa y poesía colectiva de *Relatos al margen*,
 para la presentación del Laboratorio *Cuerpo, relato y poesía*
 (Biblioteca Nacional de Uruguay, jueves 10 de diciembre, 18:00).
 
-- La obra: <https://relatosalmargen.org/obra>
+- La obra: <https://relatosalmargen.org/obra>, y también en la portada, entre el encabezado y la primera sección (sin entrada en el menú)
 - Modo sala (pantalla del museo, con sonido): <https://relatosalmargen.org/obra?sala=1>
 - Escribamos entonces: <https://relatosalmargen.org/escribamos-entonces>
 - Moderación: <https://relatosalmargen.org/panel/versos> (con la sesión del panel)
@@ -61,8 +61,8 @@ para la presentación del Laboratorio *Cuerpo, relato y poesía*
 >
 > **Sonido:**
 > - La música (las cuatro pistas en secuencia, en bucle) suena siempre, pero solo en la pantalla de la sala (`?sala=1`).
-> - En los celulares la obra es solo imagen: no se descarga ningún audio.
-> - Controles en la sala: «Sonido» (botón con `aria-pressed`) y «Volumen» (control deslizante).
+> - En la sala (`?sala=1`) el sonido arranca solo. En la página `/obra` y en la portada empieza apagado: la persona lo enciende con «Sonido», porque los navegadores solo dejan sonar audio después de un gesto. Hasta entonces no se descarga ningún audio.
+> - Controles en todos los modos: «Sonido» (botón con `aria-pressed`), «Volumen» (control deslizante) y «Pausar movimiento».
 > - Los navegadores bloquean el sonido sin un gesto: si el inicio automático falla, aparece «Iniciar la obra con sonido».
 > - Con Chrome en modo quiosco y `--autoplay-policy=no-user-gesture-required`, arranca solo.
 >
@@ -154,7 +154,7 @@ En `client/src/obra/poema.js`:
 ## 3. Verificación
 - Tests de servidor (`npm test -w server`) y de cliente (`npm test -w client`).
 - Prueba en navegador real:
-  - `/obra` en el ancho de un celular: solo imagen, sin solicitudes de audio;
+  - `/obra` en el ancho de un celular: sin solicitudes de audio hasta tocar «Sonido»;
   - `/obra?sala=1`: muro, QR y controles de sonido;
   - `/escribamos-entonces`: enviar, rechazar un enlace, límite de 20 s.
 - Un verso enviado aparece en el muro de la sala en la siguiente consulta, y al ocultarlo desaparece.

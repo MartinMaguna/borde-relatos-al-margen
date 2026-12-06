@@ -2183,6 +2183,15 @@ main:focus {
   font-weight: 700;
 }
 
+.section-order__label {
+  flex: 1 1 10rem;
+}
+
+.section-order__state {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
 /* ---------- Panel · Versos (moderación de «Escribamos entonces») ---------- */
 .verses-admin__bar {
   display: flex;

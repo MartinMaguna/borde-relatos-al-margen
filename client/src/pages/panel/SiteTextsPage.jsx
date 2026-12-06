@@ -13,7 +13,8 @@ import { orderedCategories } from '../../lib/siteSettings.js';
  * Textos y ajustes del sitio que no pertenecen a una publicación:
  * - mensaje de cada sección cuando no tiene publicaciones;
  * - enlaces de Instagram y YouTube del pie (sin enlace, el ícono no se muestra);
- * - orden de las secciones en el menú y en la portada.
+ * - orden de las secciones en el menú y en la portada, y cuáles están habilitadas
+ *   (una sección deshabilitada no aparece en el menú ni en la portada).
  *
  * El orden se cambia con "Subir" / "Bajar" (funciona con teclado y lector de
  * pantalla, a diferencia de arrastrar): el foco sigue a la sección movida y
@@ -27,6 +28,7 @@ export default function SiteTextsPage() {
   const [saved, setSaved] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [order, setOrder] = useState(() => orderedCategories(settings.sectionOrder).map((c) => c.slug));
+  const [hidden, setHidden] = useState(() => new Set(settings.hiddenSections ?? []));
   const pendingFocus = useRef(null);
   const fieldErrors = errorsByField(errors);
   useDocumentTitle(`${errors.length ? 'Error: ' : ''}Textos del sitio · Panel`);
@@ -49,6 +51,18 @@ export default function SiteTextsPage() {
     announce(`${CATEGORY_BY_SLUG[slug].label} pasó al lugar ${index + delta + 1}. Guardá los cambios para aplicarlo.`);
   }
 
+  function toggleVisible(slug) {
+    const { label } = CATEGORY_BY_SLUG[slug];
+    const next = new Set(hidden);
+    if (next.has(slug)) next.delete(slug);
+    else if (next.size === order.length - 1) {
+      announce('Tiene que quedar al menos una sección habilitada.', { assertive: true });
+      return;
+    } else next.add(slug);
+    setHidden(next);
+    announce(`${label} ${next.has(slug) ? 'quedará deshabilitada' : 'quedará habilitada'}. Guardá los cambios para aplicarlo.`);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     if (submitting) return;
@@ -64,6 +78,7 @@ export default function SiteTextsPage() {
           instagramUrl: get('instagramUrl'),
           youtubeUrl: get('youtubeUrl'),
           sectionOrder: order,
+          hiddenSections: order.filter((slug) => hidden.has(slug)),
         },
       });
       setErrors([]);
@@ -133,13 +148,30 @@ export default function SiteTextsPage() {
           />
         </Fieldset>
 
-        <Fieldset legend="Orden de las secciones" hint="Así aparecen en el menú y en la portada. Inicio, Acerca y Contacto quedan fijos.">
+        <Fieldset
+          legend="Secciones: orden y cuáles se muestran"
+          hint="Así aparecen en el menú y en la portada. Una sección deshabilitada no se muestra, pero sus páginas siguen abriendo por enlace directo. Inicio, Acerca y Contacto quedan fijos."
+        >
           <ol className="section-order" id="campo-sectionOrder" tabIndex={-1}>
             {order.map((slug, i) => {
               const { label } = CATEGORY_BY_SLUG[slug];
               return (
                 <li key={slug} className="section-order__item">
-                  <span className="section-order__label">{label}</span>
+                  <span className="section-order__label">
+                    {label}
+                    {hidden.has(slug) && <span className="section-order__state"> (deshabilitada)</span>}
+                  </span>
+                  <span className="checkbox section-order__visible">
+                    <input
+                      id={`visible-${slug}`}
+                      type="checkbox"
+                      checked={!hidden.has(slug)}
+                      onChange={() => toggleVisible(slug)}
+                    />
+                    <label htmlFor={`visible-${slug}`}>
+                      <span className="visually-hidden">{label}:</span> Habilitada
+                    </label>
+                  </span>
                   <span className="button-group">
                     {i > 0 && (
                       <button id={`orden-${slug}-subir`} type="button" className="button button--secondary button--small" onClick={() => move(i, -1)}>
