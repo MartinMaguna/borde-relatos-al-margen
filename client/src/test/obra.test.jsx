@@ -5,6 +5,7 @@ import { axeViolations, fail, mockApi, ok, renderRoute } from './utils.jsx';
 import { CICLO_S, VERSOS, enLectura, faseDelCiclo, proximaLectura, versoEn } from '../obra/poema.js';
 import { aBraille, aUnicode } from '../obra/braille.js';
 import { LectorColectivo, SIN_VERSOS } from '../obra/colectiva.js';
+import { vozEnEspanol } from '../obra/sonido.js';
 
 // Las capas generativas (hydra + p5: WebGL y canvas) y el audio se prueban en navegador real.
 // `permitido`: si el navegador deja sonar el audio (con un gesto de la persona, sí; sin gesto, en la sala, no).
@@ -63,10 +64,8 @@ describe('reloj de la obra', () => {
   });
 });
 
-test('poesía colectiva: un verso por vez, en orden, con voz si hay sonido; sin versos, la invitación', () => {
-  const lector = new LectorColectivo();
-  const sinVoz = lector.actualizar(0, [], null);
-  expect(sinVoz.texto).toBe(SIN_VERSOS);
+test('poesía colectiva: se lee completa una vez por ciclo, con voz si hay sonido; si no entra, sigue en el próximo', () => {
+  expect(new LectorColectivo().actualizar(0, [], null)).toMatchObject({ texto: SIN_VERSOS, terminado: true });
 
   const dichos = [];
   const decir = (t) => {
@@ -74,16 +73,41 @@ test('poesía colectiva: un verso por vez, en orden, con voz si hay sonido; sin 
     return new Promise(() => {}); // la voz todavía no terminó
   };
   const lista = ['uno', 'dos', 'tres'];
-  const l2 = new LectorColectivo();
-  expect(l2.actualizar(0, lista, decir).texto).toBe('uno');
-  expect(l2.actualizar(1000, lista, decir).progreso).toBeCloseTo(0.4);
+  const lector = new LectorColectivo();
+  // Una pausa corta después de «La forma de las cadenas».
+  expect(lector.actualizar(0, lista, decir)).toMatchObject({ texto: '', terminado: false });
+  expect(lector.actualizar(2500, lista, decir).texto).toBe('uno');
+  expect(lector.actualizar(3500, lista, decir).progreso).toBeCloseTo(0.4);
   // Mientras la voz habla, el verso no cambia aunque pase su tiempo estimado.
-  expect(l2.actualizar(4500, lista, decir).texto).toBe('uno');
-  expect(l2.actualizar(10_000, lista, decir).texto).toBe('dos');
+  expect(lector.actualizar(7000, lista, decir).texto).toBe('uno');
+  expect(lector.actualizar(12_000, lista, decir).texto).toBe('dos');
   expect(dichos).toEqual(['uno', 'dos']);
-  // Sin sonido, avanza por tiempo; al llegar al final vuelve a empezar.
-  const l3 = new LectorColectivo();
-  expect([0, 4100, 8200, 12_300].map((t) => l3.actualizar(t, lista, null).texto)).toEqual(['uno', 'dos', 'tres', 'uno']);
+
+  // Sin sonido avanza por tiempo; después del último verso, queda escrito y en silencio.
+  const l2 = new LectorColectivo();
+  const textos = [0, 2500, 6600, 10_700, 14_800, 60_000].map((t) => l2.actualizar(t, lista, null));
+  expect(textos.map((r) => r.texto)).toEqual(['', 'uno', 'dos', 'tres', '', '']);
+  expect(textos.at(-1)).toMatchObject({ terminado: true, previos: ['uno', 'dos', 'tres'] });
+
+  // Próximo ciclo: vuelve a empezar desde el primero.
+  l2.pausar();
+  expect([0, 2500].map((t) => l2.actualizar(t, lista, null).texto)).toEqual(['', 'uno']);
+  // Si el ciclo se corta a mitad del poema, el siguiente sigue desde donde quedó.
+  l2.pausar();
+  expect([0, 2500].map((t) => l2.actualizar(t, lista, null).texto)).toEqual(['', 'dos']);
+});
+
+test('voz de la poesía colectiva: la más natural en español, y entre iguales la de Uruguay', () => {
+  const voces = [
+    { name: 'Microsoft Helena - Spanish (Spain)', lang: 'es-ES' },
+    { name: 'Google español', lang: 'es-ES' },
+    { name: 'Microsoft Elena Online (Natural) - Spanish (Argentina)', lang: 'es-AR' },
+    { name: 'Microsoft Valentina Online (Natural) - Spanish (Uruguay)', lang: 'es-UY' },
+    { name: 'Microsoft Aria Online (Natural) - English', lang: 'en-US' },
+  ];
+  expect(vozEnEspanol(voces).name).toMatch(/Valentina/);
+  expect(vozEnEspanol(voces.slice(0, 2)).name).toBe('Google español');
+  expect(vozEnEspanol([{ name: 'English', lang: 'en-US' }])).toBeNull();
 });
 
 test('braille español: letras, tildes, ñ, mayúsculas y números', () => {
@@ -114,7 +138,7 @@ describe('La obra', () => {
     expect(screen.queryByText('Leer el poema')).toBeNull();
     // Título de lo que se está leyendo, debajo de la imagen.
     expect(within(obra).getByText(/^(La forma de las cadenas|Poesía colectiva)$/)).toBeInTheDocument();
-    expect(document.documentElement.dataset.tema).toBe('claro');
+    await waitFor(() => expect(document.documentElement.dataset.tema).toBe('claro'));
 
     // Sonido encendido desde el inicio: el navegador lo bloquea hasta el primer gesto.
     const boton = within(obra).getByRole('button', { name: 'Sonido' });
@@ -231,5 +255,27 @@ describe('Panel · Versos', () => {
     expect(screen.getByText('Oculto')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Mostrar el verso «Un verso para moderar»' }));
     await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('El verso volvió a mostrarse.'));
+  });
+
+  test('vaciar el poema: confirma, oculta todos los versos y lo anuncia', async () => {
+    const versos = [
+      { id: 'v1', text: 'uno', hidden: false, createdAt: '2026-12-10T21:00:00Z' },
+      { id: 'v2', text: 'dos', hidden: false, createdAt: '2026-12-10T21:01:00Z' },
+    ];
+    const calls = mockApi({
+      '/auth/me': ok({ user: { id: 'u1', name: 'Editora', email: 'e@x.uy', role: 'editor' } }),
+      '/admin/verses': ok(versos),
+      'POST /admin/verses/vaciar': ok({ hidden: 2 }),
+    });
+    await renderRoute('/panel/versos');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Vaciar el poema' }));
+    const dialogo = screen.getByRole('dialog', { name: '¿Vaciar el poema?' });
+    expect(dialogo).toHaveTextContent('Se ocultan los 2 versos visibles');
+    await user.click(within(dialogo).getByRole('button', { name: 'Sí, vaciar el poema' }));
+    await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('El poema quedó en cero: se ocultaron 2 versos.'));
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/admin/verses/vaciar')).toBe(true);
+    expect(screen.getByText('2 versos, 2 ocultos. Los más nuevos, primero.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Vaciar el poema' })).toBeNull();
   });
 });

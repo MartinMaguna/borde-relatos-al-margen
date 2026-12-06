@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLoaderData, useRevalidator } from 'react-router';
 import { api } from '../../api/client.js';
 import { useAnnounce } from '../../a11y/Announcer.jsx';
 import { useDocumentTitle } from '../../a11y/hooks.js';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { formatDate } from '../../lib/format.js';
 
 /**
  * Moderación de «Escribamos entonces». Ocultar saca el verso de todas las
  * pantallas (la página, la obra y la sala) en la próxima consulta, en menos de 5 s.
  * Nada se borra: un verso oculto se puede volver a mostrar.
+ * «Vaciar el poema» oculta todos los versos visibles: el poema vuelve a cero.
  */
 export default function VersesAdminPage() {
   const { verses: initial } = useLoaderData();
@@ -16,6 +18,10 @@ export default function VersesAdminPage() {
   const [busy, setBusy] = useState(null);
   const revalidator = useRevalidator();
   const announce = useAnnounce();
+  const [confirmar, setConfirmar] = useState(false);
+  const [vaciando, setVaciando] = useState(false);
+  const headingRef = useRef(null);
+  const focoAlCerrar = useRef(null);
   useDocumentTitle('Versos · Panel');
 
   // Al actualizar la lista desde la API, se reemplaza la copia local.
@@ -39,11 +45,35 @@ export default function VersesAdminPage() {
     }
   }
 
+  async function vaciar() {
+    if (vaciando) return;
+    setVaciando(true);
+    try {
+      const { data } = await api('/admin/verses/vaciar', { method: 'POST' });
+      setVerses((list) => list.map((v) => ({ ...v, hidden: true })));
+      focoAlCerrar.current = headingRef.current;
+      setConfirmar(false);
+      announce(
+        data.hidden === 0
+          ? 'El poema ya estaba vacío.'
+          : `El poema quedó en cero: se ocultaron ${data.hidden} ${data.hidden === 1 ? 'verso' : 'versos'}. Dejan de verse en unos segundos.`,
+      );
+    } catch (err) {
+      setConfirmar(false);
+      announce(`No se pudo vaciar el poema. ${err.message}`, { assertive: true });
+    } finally {
+      setVaciando(false);
+    }
+  }
+
   const hidden = verses.filter((v) => v.hidden).length;
+  const visibles = verses.length - hidden;
 
   return (
     <>
-      <h1 tabIndex={-1}>Versos</h1>
+      <h1 tabIndex={-1} ref={headingRef}>
+        Versos
+      </h1>
       <p className="lead">
         Lo que se escribe en <Link to="/escribamos-entonces">Escribamos entonces</Link>. Ocultá un verso para sacarlo de la página, de la obra y
         de la pantalla de la sala.
@@ -55,9 +85,16 @@ export default function VersesAdminPage() {
             ? 'Todavía no hay versos.'
             : `${verses.length} ${verses.length === 1 ? 'verso' : 'versos'}, ${hidden} ${hidden === 1 ? 'oculto' : 'ocultos'}. Los más nuevos, primero.`}
         </p>
-        <button type="button" className="button button--secondary button--small" onClick={() => revalidator.revalidate()}>
-          {revalidator.state === 'loading' ? 'Actualizando…' : 'Actualizar lista'}
-        </button>
+        <span className="button-group">
+          <button type="button" className="button button--secondary button--small" onClick={() => revalidator.revalidate()}>
+            {revalidator.state === 'loading' ? 'Actualizando…' : 'Actualizar lista'}
+          </button>
+          {visibles > 0 && (
+            <button type="button" className="button button--danger button--small" onClick={() => setConfirmar(true)}>
+              Vaciar el poema
+            </button>
+          )}
+        </span>
       </div>
 
       {verses.length > 0 && (
@@ -77,6 +114,21 @@ export default function VersesAdminPage() {
           ))}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={confirmar}
+        title="¿Vaciar el poema?"
+        confirmLabel="Sí, vaciar el poema"
+        busy={vaciando}
+        returnFocusRef={focoAlCerrar}
+        onConfirm={vaciar}
+        onCancel={() => setConfirmar(false)}
+      >
+        <p>
+          Se ocultan los {visibles} {visibles === 1 ? 'verso visible' : 'versos visibles'}: el poema vuelve a cero en la página, en la obra y en la
+          sala. No se borra nada; cualquier verso se puede volver a mostrar desde esta lista.
+        </p>
+      </ConfirmDialog>
     </>
   );
 }

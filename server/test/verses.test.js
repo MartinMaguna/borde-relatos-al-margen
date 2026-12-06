@@ -109,3 +109,21 @@ test('moderación: solo con sesión; un verso oculto desaparece de la lista púb
   assert.equal((await request(app).get('/api/verses')).body.data.length, 1);
   assert.equal((await editor.patch('/api/admin/verses/aaaaaaaaaaaaaaaaaaaaaaaa').send({ hidden: true })).status, 404);
 });
+
+test('vaciar el poema: oculta todos los versos (sin borrarlos) y el poema público queda en cero', async () => {
+  await send(request.agent(app), 'primer verso del poema');
+  await send(request.agent(app), 'segundo verso del poema');
+  assert.equal((await request(app).post('/api/admin/verses/vaciar')).status, 401);
+
+  const editor = await loginAgent(app);
+  const res = await editor.post('/api/admin/verses/vaciar');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.hidden, 2);
+  assert.deepEqual((await request(app).get('/api/verses')).body.data, []);
+  const all = (await editor.get('/api/admin/verses')).body.data;
+  assert.equal(all.length, 2, 'siguen guardados');
+  assert.ok(all.every((v) => v.hidden));
+  // Después se sigue escribiendo desde cero.
+  assert.equal((await send(request.agent(app), 'un poema nuevo')).status, 201);
+  assert.deepEqual((await request(app).get('/api/verses')).body.data.map((v) => v.text), ['un poema nuevo']);
+});

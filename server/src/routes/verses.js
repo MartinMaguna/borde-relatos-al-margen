@@ -117,3 +117,10 @@ adminVersesRouter.patch('/:id', validate({ params: idParams, body: z.object({ hi
   if (!verse) throw new HttpError(404, 'No encontramos ese verso', { code: 'NOT_FOUND' });
   sendOk(res, verse);
 });
+
+// POST /api/admin/verses/vaciar: el poema vuelve a cero. Oculta todos los versos visibles
+// (no borra nada: cualquiera se puede volver a mostrar desde el panel).
+adminVersesRouter.post('/vaciar', async (_req, res) => {
+  const { modifiedCount } = await Verse.updateMany({ hidden: false }, { $set: { hidden: true } });
+  sendOk(res, { hidden: modifiedCount });
+});

@@ -20,15 +20,24 @@ const VOLUMEN = 0.8;
 const DESFASE_TOLERADO = 0.5; // segundos entre la voz y el reloj antes de corregir (corregir seguido hace saltos)
 const PREFERIDAS = ['es-UY', 'es-AR', 'es-419', 'es-US', 'es-MX', 'es-ES'];
 
-/** La voz en español más cercana (Uruguay, Río de la Plata, Latinoamérica, España). */
-function vozEnEspanol() {
-  const voces = globalThis.speechSynthesis?.getVoices?.() ?? [];
+/**
+ * La voz en español más natural del dispositivo. Primero las voces neuronales
+ * («Natural» / «Online»: Edge trae, gratis, Valentina y Mateo de Uruguay), después las
+ * de Google, y entre iguales, la variante más cercana (Uruguay, Río de la Plata…).
+ */
+export function vozEnEspanol(voces = globalThis.speechSynthesis?.getVoices?.() ?? []) {
+  const puntaje = (v) => {
+    const nombre = v.name ?? '';
+    const lang = (v.lang ?? '').toLowerCase();
+    const cercania = PREFERIDAS.findIndex((l) => l.toLowerCase() === lang);
+    return (
+      (/natural|online|neural/i.test(nombre) ? 100 : 0) +
+      (/google/i.test(nombre) ? 50 : 0) +
+      (cercania >= 0 ? PREFERIDAS.length - cercania : 0)
+    );
+  };
   const es = voces.filter((v) => v.lang?.toLowerCase().startsWith('es'));
-  for (const lang of PREFERIDAS) {
-    const v = es.find((x) => x.lang.toLowerCase() === lang.toLowerCase());
-    if (v) return v;
-  }
-  return es[0] ?? null;
+  return es.sort((x, y) => puntaje(y) - puntaje(x))[0] ?? null;
 }
 
 export class Sonido {
@@ -95,7 +104,7 @@ export class Sonido {
     const voz = vozEnEspanol();
     if (voz) frase.voice = voz;
     frase.lang = voz?.lang ?? 'es-UY';
-    frase.rate = 0.9;
+    frase.rate = 0.92;
     frase.volume = VOLUMEN;
     this.hablando = true;
     return new Promise((resolve) => {

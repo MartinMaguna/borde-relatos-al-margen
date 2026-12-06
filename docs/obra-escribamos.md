@@ -10,7 +10,8 @@ para la presentación del Laboratorio *Cuerpo, relato y poesía*
 ### Cómo funciona hoy (ajustes posteriores al prompt)
 - Ciclo de **5 minutos** según el reloj del dispositivo (18:00, 18:05…):
   - los primeros 76 s se lee **«La forma de las cadenas»**: voz grabada, intérprete sin distorsión y versos sincronizados;
-  - el resto del ciclo se lee la **poesía colectiva** de «Escribamos entonces»: un verso por vez, dicho con la voz en español del dispositivo (síntesis de voz del navegador).
+  - después se escribe y se lee la **poesía colectiva** de «Escribamos entonces», completa y una sola vez por ciclo: un verso por vez, dicho con la voz en español del dispositivo. Al terminar queda escrita (con música) hasta el próximo ciclo. Si es tan larga que no entra en un ciclo, el siguiente sigue desde donde quedó.
+- **Voz de la poesía colectiva:** se elige la más natural del dispositivo (primero las voces neuronales «Natural»; en Edge, gratis, Valentina o Mateo de Uruguay). Para la sala conviene usar **Edge**.
 - Cada verso aparece en cursiva sobre la imagen y en imprenta debajo, con el título de lo que se lee («La forma de las cadenas» o «Poesía colectiva»).
 - **Sonido encendido desde el inicio.** Si el navegador lo bloquea hasta un gesto, empieza con el primer toque o tecla en la página. Un botón chico (ícono de parlante) lo apaga y lo vuelve a encender. No hay control de volumen ni de pausa.
 - Los tiempos de cada verso se midieron sobre la grabación (pausas de la voz).
@@ -137,7 +138,13 @@ Para cambiar una pista, reemplazá el archivo con el mismo nombre.
 
 ### Pantalla de la sala
 1. Una computadora con Chrome o Edge, conectada a internet y con la hora del sistema sincronizada (automática).
-2. Abrí Chrome en modo quiosco, con sonido sin gesto:
+2. Abrí Edge en modo quiosco, con sonido sin gesto. Con Edge, la poesía colectiva usa las voces naturales de Microsoft (Valentina o Mateo, de Uruguay):
+
+   ```powershell
+   & "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --kiosk "https://relatosalmargen.org/sala" --edge-kiosk-type=fullscreen --autoplay-policy=no-user-gesture-required
+   ```
+
+   Con Chrome (la voz de la poesía colectiva suena menos natural):
 
    ```powershell
    & "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk --autoplay-policy=no-user-gesture-required "https://relatosalmargen.org/sala"
@@ -149,6 +156,7 @@ Para cambiar una pista, reemplazá el archivo con el mismo nombre.
 
 ### Moderación
 1. Entrá al panel. En el menú, «Versos».
+   - **Vaciar el poema** (para empezar de cero): oculta todos los versos visibles. No borra nada; cualquier verso se puede volver a mostrar.
 2. «Ocultar» saca el verso de todas las pantallas en menos de 5 s. «Mostrar» lo devuelve.
 3. Las palabras del filtro están en `server/src/utils/versos.js` (lista `PALABRAS_BLOQUEADAS`).
 

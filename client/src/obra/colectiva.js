@@ -1,7 +1,9 @@
 /**
- * Lectura de la poesía colectiva («Escribamos entonces»), fuera de la lectura de
- * «La forma de las cadenas»: los versos se muestran (y, con sonido, se dicen) de a uno,
- * en orden de llegada, y al terminar vuelve a empezar.
+ * Lectura de la poesía colectiva («Escribamos entonces»), una vez por ciclo de 5 minutos:
+ * después de «La forma de las cadenas», el poema colectivo se escribe y se lee completo,
+ * verso por verso, en orden de llegada. Al terminar, queda escrito y en silencio (solo
+ * música) hasta el próximo ciclo. Si el poema es tan largo que no entra en un ciclo,
+ * el siguiente continúa desde donde quedó.
  *
  * Sin voz, cada verso dura según su largo. Con voz, dura lo que tarda en decirse
  * (con un tope, por si el navegador no avisa que terminó).
@@ -9,44 +11,60 @@
 
 export const SIN_VERSOS = 'Esta poesía necesita de tus versos.';
 const PAUSA_MS = 1500;
+const PAUSA_INICIAL_MS = 2500; // después de «La forma de las cadenas»
 const MS_POR_CARACTER = 75;
 const MINIMO_MS = 2500;
 
 export class LectorColectivo {
   constructor() {
-    this.indice = -1;
-    this.actual = null;
+    this.indice = 0; // próximo verso a leer (se conserva entre ciclos si quedó a medias)
+    this.ronda = null; // la lectura del ciclo actual
   }
 
-  /** Al empezar «La forma de las cadenas»: la próxima vez, sigue desde el verso siguiente. */
+  /** Durante «La forma de las cadenas»: la próxima llamada a actualizar() empieza una ronda nueva. */
   pausar() {
-    this.actual = null;
+    this.ronda = null;
   }
 
   /**
-   * Avanza si corresponde y devuelve { texto, progreso (0 a 1), previos }.
+   * Devuelve { texto, progreso (0 a 1), previos, terminado }.
    * `decir(texto)` devuelve una promesa que se cumple cuando la voz termina, o null sin voz.
    */
   actualizar(ahora, versos, decir) {
-    const lista = versos.length ? versos : [SIN_VERSOS];
-    if (!this.actual || ahora >= this.actual.siguiente) {
-      this.indice = (this.indice + 1) % lista.length;
-      const texto = lista[this.indice];
-      const estimado = Math.max(MINIMO_MS, texto.length * MS_POR_CARACTER);
-      const actual = { texto, inicio: ahora, estimado, siguiente: ahora + estimado + PAUSA_MS };
-      // El aviso de que todavía no hay versos no se repite en voz alta.
-      const voz = versos.length ? decir?.(texto) : null;
-      if (voz) {
-        actual.siguiente = ahora + estimado * 2 + PAUSA_MS;
-        voz.then(() => {
-          actual.siguiente = Math.min(actual.siguiente, Date.now() + PAUSA_MS);
-        });
-      }
-      this.actual = actual;
+    if (!versos.length) return { texto: SIN_VERSOS, progreso: 1, previos: [], terminado: true };
+    if (!this.ronda) {
+      // Ronda nueva: sigue desde donde quedó la anterior (o desde el principio).
+      if (this.indice >= versos.length) this.indice = 0;
+      this.ronda = { actual: null, siguiente: ahora + PAUSA_INICIAL_MS, terminado: false };
     }
-    const { texto, inicio, estimado } = this.actual;
-    const previos = [];
-    for (let k = Math.min(3, lista.length - 1); k >= 1; k--) previos.push(lista[(this.indice - k + lista.length) % lista.length]);
-    return { texto, progreso: Math.min(1, (ahora - inicio) / estimado), previos };
+    const ronda = this.ronda;
+
+    if (!ronda.terminado && ahora >= ronda.siguiente) {
+      if (ronda.actual && this.indice >= versos.length) {
+        // Se leyó hasta el último verso: el poema queda escrito hasta el próximo ciclo.
+        ronda.terminado = true;
+        this.indice = 0;
+      } else {
+        const texto = versos[this.indice];
+        this.indice += 1;
+        const estimado = Math.max(MINIMO_MS, texto.length * MS_POR_CARACTER);
+        const actual = { texto, inicio: ahora, estimado };
+        ronda.actual = actual;
+        ronda.siguiente = ahora + estimado + PAUSA_MS;
+        const voz = decir?.(texto);
+        if (voz) {
+          ronda.siguiente = ahora + estimado * 2 + PAUSA_MS;
+          voz.then(() => {
+            if (ronda.actual === actual) ronda.siguiente = Math.min(ronda.siguiente, Date.now() + PAUSA_MS);
+          });
+        }
+      }
+    }
+
+    // Lo ya escrito en el margen: al terminar, los últimos versos; mientras se lee, los anteriores al actual.
+    const previos = ronda.terminado ? versos.slice(-4) : versos.slice(Math.max(0, this.indice - 4), Math.max(0, this.indice - 1));
+    if (ronda.terminado || !ronda.actual) return { texto: '', progreso: 1, previos, terminado: ronda.terminado };
+    const { texto, inicio, estimado } = ronda.actual;
+    return { texto, progreso: Math.min(1, (ahora - inicio) / estimado), previos, terminado: false };
   }
 }
