@@ -25,12 +25,31 @@ const LETRA = 'Caveat';
 /** Ruido suave (0..1) a partir de senos: sirve para la intensidad del glitch sin saltos de luz. */
 const suave = (t) => 0.5 + 0.25 * Math.sin(t * 0.37) + 0.15 * Math.sin(t * 0.91 + 1.3) + 0.1 * Math.sin(t * 2.3 + 0.4);
 
+/** Resuelve cuando el video tiene su primer cuadro (medidas conocidas); falla a los 8 s. */
+function esperarVideo(video) {
+  if (video.readyState >= 2 && video.videoWidth) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    // Si el video no carga (algunos celulares lo frenan), la obra sigue sin la capa hydra.
+    const espera = setTimeout(() => reject(new Error('El video no cargó a tiempo')), 8000);
+    video.addEventListener(
+      'loadeddata',
+      () => {
+        clearTimeout(espera);
+        resolve();
+      },
+      { once: true },
+    );
+  });
+}
+
 async function crearHydra(canvas, video) {
   // hydra-synth (y sus dependencias) usan `global`, de Node: en el navegador es window.
   globalThis.global ??= globalThis;
   const { default: Hydra } = await import('hydra-synth');
   const hydra = new Hydra({ canvas, detectAudio: false, makeGlobal: false, autoLoop: false, precision: 'mediump' });
   const h = hydra.synth;
+  // hydra necesita las medidas del video: se espera al primer cuadro.
+  await esperarVideo(video);
   h.s0.init({ src: video, dynamic: true });
   const intensidad = () => Math.max(0, suave(h.time * 0.6) - 0.35) * 1.6;
   // Desgarros: bandas horizontales que se corren de a ratos.
