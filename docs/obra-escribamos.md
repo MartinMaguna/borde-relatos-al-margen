@@ -135,7 +135,7 @@ Para cambiar una pista, reemplazá el archivo con el mismo nombre.
 
    Sin esa opción, tocá «Iniciar la obra con sonido» una vez.
 3. Para salir del modo quiosco: `Alt + F4`.
-4. El QR para la pared, que lleva a la obra en el celular, apunta a `https://relatosalmargen.org/obra`.
+4. El QR para la pared, que lleva a la obra en el celular, apunta a `https://relatosalmargen.org/obra`. Está listo para imprimir en la carpeta «Videoinstalación Generativa»: `QR pared - La forma de las cadenas.svg` (cualquier tamaño) y `.png`. Conviene imprimirlo de al menos 10 cm de lado, con la dirección escrita debajo.
 
 ### Moderación
 1. Entrá al panel. En el menú, «Versos».

@@ -11,7 +11,6 @@
  * `estado` es un objeto mutable que la página actualiza cada 250 ms:
  *   { lectura, verso, progreso, colectivos: string[] }
  */
-import p5 from 'p5';
 import { VERSOS } from './poema.js';
 import { aBraille } from './braille.js';
 
@@ -50,6 +49,24 @@ async function crearHydra(canvas, video) {
     tick: (ms) => hydra.tick(ms),
     tamano: (w, hgt) => hydra.setResolution(w, hgt),
   };
+}
+
+/**
+ * Al cargarse, p5 busca la traducción de sus mensajes de ayuda: primero en el
+ * sitio (/es.json) y después en un servidor externo (jsdelivr). La obra no usa
+ * esos mensajes, así que se deja una traducción vacía guardada donde p5 la busca
+ * primero: no sale ninguna petición a la red.
+ */
+async function cargarP5() {
+  try {
+    // __P5_VERSION__ lo define vite.config.js (la versión instalada de p5).
+    const clave = `${navigator.language}-${__P5_VERSION__}`;
+    if (!localStorage.getItem(clave)) localStorage.setItem(clave, '{}');
+  } catch {
+    // Sin localStorage (navegación privada estricta): p5 hace su pedido y no pasa nada más.
+  }
+  const { default: p5 } = await import('p5');
+  return p5;
 }
 
 /** Parte un texto en líneas que entran en `ancho`. */
@@ -216,6 +233,7 @@ function boceto(contenedor, estado, capas) {
  * con un filtro CSS (`conHydra: false`).
  */
 export async function iniciarMotor({ escenario, video, lienzoHydra, estado }) {
+  const p5 = await cargarP5();
   await document.fonts?.load(`32px ${LETRA}`).catch(() => {});
   // Sin los mensajes de ayuda de p5 (piden traducciones a la red y la obra no los necesita).
   p5.disableFriendlyErrors = true;
