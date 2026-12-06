@@ -217,6 +217,8 @@ function boceto(contenedor, estado, capas) {
  */
 export async function iniciarMotor({ escenario, video, lienzoHydra, estado }) {
   await document.fonts?.load(`32px ${LETRA}`).catch(() => {});
+  // Sin los mensajes de ayuda de p5 (piden traducciones a la red y la obra no los necesita).
+  p5.disableFriendlyErrors = true;
   const capas = { hydraTick: null };
   const sketch = new p5(boceto(escenario, estado, capas), escenario);
   let hydra = null;
