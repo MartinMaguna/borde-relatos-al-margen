@@ -22,6 +22,9 @@ const envSchema = z.object({
   APPLICATION_RATE_LIMIT: z.coerce.number().int().positive().default(5),
   // Mensajes del formulario de contacto por IP, por hora.
   CONTACT_RATE_LIMIT: z.coerce.number().int().positive().default(5),
+  // Escribamos entonces: segundos entre versos de una misma conexión, y versos por red (IP) cada 10 minutos.
+  VERSE_INTERVAL_SECONDS: z.coerce.number().int().positive().default(20),
+  VERSE_NETWORK_LIMIT: z.coerce.number().int().positive().default(30),
   // Envío por correo de los mensajes de contacto (Resend). Sin estas dos variables,
   // los mensajes igual se guardan y se leen en el panel → Mensajes.
   RESEND_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),

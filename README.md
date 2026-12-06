@@ -374,3 +374,9 @@ En el panel → **Logos** se cargan quienes impulsan, apoyan, organizan o colabo
 ## Accesibilidad
 
 Ver [docs/accesibilidad.md](docs/accesibilidad.md).
+
+## Videoinstalación «La forma de las cadenas» y «Escribamos entonces»
+
+- `/obra` (celular, solo imagen) y `/obra?sala=1` (pantalla del museo, con sonido, muro de versos y QR).
+- `/escribamos-entonces`: poesía colectiva. Moderación en el panel → Versos.
+- Prompt, puesta en marcha y verificación: [docs/obra-escribamos.md](docs/obra-escribamos.md).

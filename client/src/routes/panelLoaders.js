@@ -81,6 +81,12 @@ export async function editAboutLoader({ request }) {
   return { page };
 }
 
+/** Moderación de «Escribamos entonces». */
+export async function adminVersesLoader({ request }) {
+  const { data: verses } = await adminLoad('/admin/verses', request);
+  return { verses };
+}
+
 export async function adminMessagesLoader({ request }) {
   const n = Number(new URL(request.url).searchParams.get('pagina'));
   const page = Number.isInteger(n) && n > 0 ? n : 1;

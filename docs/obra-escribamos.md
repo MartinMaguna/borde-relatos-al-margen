@@ -1,0 +1,160 @@
+# «La forma de las cadenas» y «Escribamos entonces»
+
+Videoinstalación generativa y poesía colectiva de *Relatos al margen*,
+para la presentación del Laboratorio *Cuerpo, relato y poesía*
+(Biblioteca Nacional de Uruguay, jueves 10 de diciembre, 18:00).
+
+- La obra: <https://relatosalmargen.org/obra>
+- Modo sala (pantalla del museo, con sonido): <https://relatosalmargen.org/obra?sala=1>
+- Escribamos entonces: <https://relatosalmargen.org/escribamos-entonces>
+- Moderación: <https://relatosalmargen.org/panel/versos> (con la sesión del panel)
+
+---
+
+## 1. Prompt mejorado
+
+> Sos especialista en desarrollo web accesible, arte digital, literatura
+> electrónica y poesía generativa. Desarrollá dentro del sitio «Relatos al
+> margen» (React 19 + React Router, Express 5 + MongoDB, desplegado en Vercel
+> como función serverless) dos piezas nuevas.
+>
+> **Sistema de diseño Borde, sin excepciones:**
+> - tema claro único en estas dos páginas, aunque el sistema operativo esté en oscuro;
+> - Archivo para títulos y Atkinson Hyperlegible Next para textos;
+> - voseo, sin emojis ni signos de exclamación;
+> - objetivos táctiles de 44 px como mínimo y foco visible;
+> - contraste 4.5:1 en todo texto;
+> - la letra manuscrita es solo decorativa: todo texto dibujado tiene su equivalente en texto real.
+>
+> El público llega escaneando un QR en la pared del museo, con su celular.
+>
+> **Insumos** (carpeta «Videoinstalación Generativa»):
+> - el poema «La forma de las cadenas» (.odt, 24 versos);
+> - la voz que lo lee (.m4a, AAC, 76 s), con la marca de inicio de cada verso tomada de `poema.json`;
+> - el video de una intérprete en Lengua de Señas Uruguaya (LSU.mp4, H.264, 48 s);
+> - cuatro pistas de música (Caribe Can Can, Hypnotic Bass Installation, Jolgorio, Subtropical);
+> - la invitación, como referencia estética de cómo debe verse en pantalla.
+>
+> ### Pieza 1 · La obra (`/obra`)
+>
+> **Composición, como la invitación:**
+> - «Relatos al margen» (h1, Archivo 800);
+> - una regla fina violeta;
+> - «Presentación del Laboratorio:» y «Cuerpo, relato y poesía»;
+> - debajo, el escenario: el video en blanco y negro dentro de un marco con un rectángulo interior fino;
+> - una línea de puntos braille arriba;
+> - versos manuscritos en el margen izquierdo, que se montan sobre la imagen;
+> - círculos violeta e índigo, dos anillos finos abajo a la derecha y un trazo violeta ondulado;
+> - las manchas de degradado de marca en las esquinas.
+>
+> **Tres capas de programación creativa**, cargadas solo en esta ruta (división de código):
+> 1. **hydra-synth** (hydra.cc) toma el video LSU como textura y lo distorsiona: desplazamientos, desgarros y ecos lentos, en blanco y negro con un leve tinte violeta. Sin inversiones ni destellos: menos de 3 cambios bruscos de luminancia por segundo (WCAG 2.3.1).
+> 2. **p5.js** dibuja encima la línea braille, que escribe en braille español lo que se está diciendo; los versos en letra manuscrita (Caveat), que se trazan letra por letra; y los anillos que laten.
+> 3. **El DOM** lleva los textos reales: títulos, el poema completo, el estado de la lectura y los controles.
+>
+> **Ciclo, según el reloj del dispositivo:**
+> - Cada 3 minutos exactos (18:00:00, 18:03:00…) empieza la lectura: 76 s en los que la voz y la intérprete se ven y se oyen sin distorsión.
+> - Durante la lectura el video original va en blanco y negro, sin la capa hydra; los versos manuscritos y el braille siguen las marcas de tiempo; la música baja.
+> - El resto del ciclo el video se distorsiona y el margen muestra los versos colectivos más recientes.
+> - El video LSU dura 48 s: arranca con la voz y, al terminar, queda en su último cuadro hasta que termina la lectura.
+> - Quien llega en medio de una lectura entra en el punto exacto.
+>
+> **Sonido:**
+> - La música (las cuatro pistas en secuencia, en bucle) suena siempre, pero solo en la pantalla de la sala (`?sala=1`).
+> - En los celulares la obra es solo imagen: no se descarga ningún audio.
+> - Controles en la sala: «Sonido» (botón con `aria-pressed`) y «Volumen» (control deslizante).
+> - Los navegadores bloquean el sonido sin un gesto: si el inicio automático falla, aparece «Iniciar la obra con sonido».
+> - Con Chrome en modo quiosco y `--autoplay-policy=no-user-gesture-required`, arranca solo.
+>
+> **Accesibilidad:**
+> - botón «Pausar movimiento» (WCAG 2.2.2), que detiene hydra y p5;
+> - con `prefers-reduced-motion`, arranca en pausa;
+> - el poema completo como texto, en un desplegable «Leer el poema»;
+> - un estado no intrusivo: «Lectura en curso» o «Próxima lectura a las 18:03»;
+> - los lienzos, `aria-hidden`.
+>
+> **Estructura:**
+> - sin la cabecera ni el pie del sitio;
+> - un único enlace al final: «Escribamos entonces».
+>
+> **Modo sala (`/obra?sala=1`):**
+> - pantalla completa sin desplazamiento: la obra a la izquierda y el muro de versos a la derecha;
+> - el muro muestra el poema colectivo, con el último verso abajo;
+> - un QR hacia `relatosalmargen.org/escribamos-entonces` con la dirección escrita;
+> - se pide al sistema que no apague la pantalla (Wake Lock).
+>
+> ### Pieza 2 · «Escribamos entonces» (`/escribamos-entonces`)
+>
+> **La página solo dice:**
+> - «Escribamos entonces» (h1);
+> - «Poesía colectiva»;
+> - «Esta poesía necesita de tus versos.», que es la etiqueta visible del cuadro de texto;
+> - el contador («240 caracteres», que baja al escribir);
+> - el botón «Enviar verso»;
+> - al lado (debajo en el celular), «El poema, hasta ahora», con los versos en orden de llegada.
+>
+> **Versos:**
+> - de 3 a 240 caracteres, en una sola línea y sin firma;
+> - aparecen para todos en esta página, en el margen de la obra y en el muro de la sala;
+> - Vercel no admite conexiones persistentes, así que «al instante» es una consulta cada 5 s, solo con la pestaña visible.
+>
+> **Moderación:**
+> - sin enlaces, direcciones de correo ni cuentas (`@usuario`);
+> - un filtro de insultos y de expresiones capacitistas que normaliza tildes, mayúsculas, letras repetidas y números usados como letras;
+> - un verso cada 20 s por conexión (cookie anónima), más un tope por IP de 30 cada 10 minutos, porque en la sala todos comparten la red;
+> - un campo trampa contra bots: el envío se descarta en silencio;
+> - el panel `/panel/versos`, protegido por la clave del panel existente (no una clave en la URL), donde se ocultan y se vuelven a mostrar versos;
+> - un verso oculto desaparece en todas las pantallas en la siguiente consulta.
+>
+> **Entrega:**
+> - código con tests (servidor, componentes con axe, unidad de reloj y braille);
+> - puesta en marcha para la sala;
+> - verificación en producción en celular y en modo sala.
+
+---
+
+## 2. Puesta en marcha
+
+### Sitio
+No requiere configuración nueva: usa la misma base y el mismo despliegue.
+Los archivos de la obra están en `client/public/instalacion/`:
+- `lsu.mp4`;
+- `voz.m4a`;
+- `musica-1.mp3` a `musica-4.mp3`;
+- el QR se genera en la página, con la dirección del sitio.
+
+Para cambiar una pista, reemplazá el archivo con el mismo nombre.
+
+### Pantalla de la sala
+1. Una computadora con Chrome o Edge, conectada a internet y con la hora del sistema sincronizada (automática).
+2. Abrí Chrome en modo quiosco, con sonido sin gesto:
+
+   ```powershell
+   & "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk --autoplay-policy=no-user-gesture-required "https://relatosalmargen.org/obra?sala=1"
+   ```
+
+   Sin esa opción, tocá «Iniciar la obra con sonido» una vez.
+3. Para salir del modo quiosco: `Alt + F4`.
+4. El QR para la pared, que lleva a la obra en el celular, apunta a `https://relatosalmargen.org/obra`.
+
+### Moderación
+1. Entrá al panel. En el menú, «Versos».
+2. «Ocultar» saca el verso de todas las pantallas en menos de 5 s. «Mostrar» lo devuelve.
+3. Las palabras del filtro están en `server/src/utils/versos.js` (lista `PALABRAS_BLOQUEADAS`).
+
+### Ajustes de tiempo
+En `client/src/obra/poema.js`:
+- `CICLO_S` (180);
+- `DURACION_VOZ_S` (76);
+- `DURACION_LSU_S` (48);
+- el inicio de cada verso.
+
+---
+
+## 3. Verificación
+- Tests de servidor (`npm test -w server`) y de cliente (`npm test -w client`).
+- Prueba en navegador real:
+  - `/obra` en el ancho de un celular: solo imagen, sin solicitudes de audio;
+  - `/obra?sala=1`: muro, QR y controles de sonido;
+  - `/escribamos-entonces`: enviar, rechazar un enlace, límite de 20 s.
+- Un verso enviado aparece en el muro de la sala en la siguiente consulta, y al ocultarlo desaparece.

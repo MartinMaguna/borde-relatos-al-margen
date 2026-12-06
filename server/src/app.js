@@ -15,6 +15,7 @@ import { adminInteractionsRouter, createPublicInteractionsRouter } from './route
 import { adminSupportersRouter, publicSupportersRouter } from './routes/supporters.js';
 import { adminMessagesRouter, createContactRouter } from './routes/contact.js';
 import { adminSettingsRouter, publicSettingsRouter } from './routes/settings.js';
+import { adminVersesRouter, createVersesRouter } from './routes/verses.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 
@@ -54,6 +55,7 @@ export function createApp() {
   app.use('/api/supporters', publicSupportersRouter);
   app.use('/api/settings', publicSettingsRouter);
   app.use('/api/contact', createContactRouter());
+  app.use('/api/verses', createVersesRouter());
 
   // Panel del editor: todo lo que cuelga de /api/admin exige sesión y rol.
   app.use('/api/admin', requireAuth, requireRole('editor'));
@@ -64,6 +66,7 @@ export function createApp() {
   app.use('/api/admin/supporters', adminSupportersRouter);
   app.use('/api/admin/settings', adminSettingsRouter);
   app.use('/api/admin/messages', adminMessagesRouter);
+  app.use('/api/admin/verses', adminVersesRouter);
   app.use('/api/admin', adminInteractionsRouter);
 
   app.use(notFound);

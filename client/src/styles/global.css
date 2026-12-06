@@ -2182,3 +2182,20 @@ main:focus {
 .section-order__label {
   font-weight: 700;
 }
+
+/* ---------- Panel · Versos (moderación de «Escribamos entonces») ---------- */
+.verses-admin__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+.verses-admin__text {
+  font-size: 1.125rem;
+  margin-bottom: var(--space-1);
+}
+/* Oculto: borde punteado y la palabra "Oculto" (sin bajar la opacidad: el texto sigue legible). */
+.admin-item--muted {
+  border-style: dashed;
+}

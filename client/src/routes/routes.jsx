@@ -15,11 +15,15 @@ import SiteTextsPage from '../pages/panel/SiteTextsPage.jsx';
 import ApplicationsAdminPage from '../pages/panel/ApplicationsAdminPage.jsx';
 import MessagesAdminPage from '../pages/panel/MessagesAdminPage.jsx';
 import SupportersAdminPage from '../pages/panel/SupportersAdminPage.jsx';
+import VersesAdminPage from '../pages/panel/VersesAdminPage.jsx';
+import ObraPage from '../pages/ObraPage.jsx';
+import EscribamosPage from '../pages/EscribamosPage.jsx';
 import { CATEGORIES, SITE_NAME } from '../lib/site.js';
 import { siteLoader } from '../lib/siteSettings.js';
 import { aboutLoader, categoryLoader, homeLoader, notFoundLoader, postLoader } from './loaders.js';
 import {
   adminMessagesLoader,
+  adminVersesLoader,
   adminSupportersLoader,
   adminPostsLoader,
   applicationsLoader,
@@ -68,12 +72,16 @@ export const routes = [
               { path: 'logos', loader: adminSupportersLoader, element: <SupportersAdminPage /> },
               { path: 'acerca', loader: editAboutLoader, element: <AboutEditPage /> },
               { path: 'textos', loader: siteTextsLoader, element: <SiteTextsPage /> },
+              { path: 'versos', loader: adminVersesLoader, element: <VersesAdminPage /> },
             ],
           },
         ],
       },
     ],
   },
+  // Videoinstalación y poesía colectiva: páginas sueltas, sin la cabecera ni el pie del sitio.
+  { path: '/obra', element: <ObraPage />, errorElement: <ErrorPage /> },
+  { path: '/escribamos-entonces', element: <EscribamosPage />, errorElement: <ErrorPage /> },
   {
     path: '/',
     // Ajustes del sitio (orden de secciones, mensajes, redes): una vez, para todo el sitio público.

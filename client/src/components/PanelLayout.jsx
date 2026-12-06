@@ -12,6 +12,7 @@ const PANEL_NAV = [
   { to: '/panel/logos', label: 'Logos' },
   { to: '/panel/acerca', label: 'Página Acerca' },
   { to: '/panel/textos', label: 'Textos del sitio' },
+  { to: '/panel/versos', label: 'Versos' },
 ];
 
 /**

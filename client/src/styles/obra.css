@@ -1,0 +1,455 @@
+/*
+ * «La forma de las cadenas» (/obra) y «Escribamos entonces» (/escribamos-entonces).
+ * Design system Borde, tema claro único: la composición sigue la invitación
+ * (título, regla fina, foto con marco, braille, manuscrita, círculos y anillos).
+ */
+
+/* Tema claro aunque el sistema esté en oscuro (useTemaClaro pone data-tema en <html>). */
+:root[data-tema='claro'] {
+  color-scheme: light;
+  --surface: #eeedf3;
+  --surface-raised: #fbfbfd;
+  --surface-sunken: #e2e0ea;
+  --ink: #16122b;
+  --ink-muted: #4a4463;
+  --line: #7c7690;
+  --line-soft: #cfccdb;
+  --indigo: #2f2a8c;
+  --violet: #5b2a9a;
+  --magenta: #a51f6e;
+  --coral: #e5533d;
+  --orange: #f39a2e;
+  --on-brand: #ffffff;
+  --link: #8a1a5c;
+  --focus: #3b32c9;
+  --success: #1d6b4a;
+}
+
+.obra {
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Manchas de degradado de marca en las esquinas, como en la invitación. */
+.obra::before,
+.obra::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+.obra::before {
+  top: clamp(1rem, 3vw, 2.5rem);
+  right: clamp(1rem, 4vw, 4rem);
+  width: clamp(3rem, 8vw, 6rem);
+  aspect-ratio: 1;
+  border-radius: var(--radius-circle);
+  background: linear-gradient(135deg, var(--indigo), var(--violet) 40%, var(--magenta) 75%, var(--coral));
+}
+.obra::after {
+  right: 0;
+  bottom: 0;
+  width: clamp(3rem, 7vw, 6rem);
+  aspect-ratio: 1;
+  border-top-left-radius: 100%;
+  background: linear-gradient(135deg, var(--magenta), var(--coral) 60%, var(--orange));
+}
+
+/* ---------- Pieza 1 · La obra ---------- */
+.obra__main {
+  position: relative;
+  z-index: 1;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 4vw, 2.5rem) var(--space-5);
+}
+
+.obra__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.obra__titulos {
+  flex: 1 1 22rem;
+  padding-right: clamp(3.5rem, 9vw, 7rem); /* lugar para la mancha de la esquina */
+}
+
+.obra__sitio {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(2rem, 1.2rem + 4vw, 3.75rem);
+}
+
+.obra__regla {
+  height: var(--stroke-rule);
+  margin: 0 0 var(--space-3);
+  background: var(--violet);
+}
+
+.obra__laboratorio {
+  margin: 0;
+  font-size: clamp(1.25rem, 1rem + 1.5vw, 2rem);
+  line-height: 1.25;
+}
+
+.obra__tema {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 1.1rem + 2.2vw, 2.75rem);
+  line-height: 1.2;
+}
+
+.obra__controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.obra__boton {
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  padding: 0 var(--space-3);
+  border: var(--stroke-rule) solid var(--indigo);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--indigo);
+  font: 700 1rem/1.2 var(--font-text);
+  cursor: pointer;
+}
+.obra__boton[aria-pressed='true'] {
+  background: var(--indigo);
+  color: var(--on-brand);
+}
+
+.obra__volumen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  font-weight: 700;
+  color: var(--ink);
+}
+.obra__volumen input {
+  width: 8rem;
+  min-height: var(--target-min);
+  accent-color: var(--indigo);
+}
+
+.obra__escenario {
+  margin: var(--space-4) 0 0;
+}
+
+/* Proporciones del área central de la invitación (740 × 525). */
+.obra__lienzo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 740 / 525;
+}
+
+.obra__foto {
+  position: absolute;
+  left: 31%;
+  top: 1%;
+  width: 59.5%;
+  height: 82%;
+  overflow: hidden;
+  background: #2a2733;
+  box-shadow: var(--shadow-sheet);
+}
+
+.obra__video,
+.obra__hydra {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.obra__video {
+  filter: grayscale(1) contrast(1.05);
+}
+
+/* Sin WebGL (sin hydra), la distorsión es un filtro suave. */
+.obra:not(.obra--hydra):not(.obra--lectura) .obra__video {
+  filter: grayscale(1) contrast(1.35) blur(1.5px);
+}
+
+.obra__hydra {
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.obra--hydra:not(.obra--lectura) .obra__hydra {
+  opacity: 1;
+}
+
+/* Rectángulo interior fino, como en la foto de la invitación. */
+.obra__marco {
+  position: absolute;
+  left: 47%;
+  top: 17%;
+  width: 37%;
+  height: 68%;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  pointer-events: none;
+}
+
+.obra__p5 {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.obra__p5 canvas {
+  display: block;
+}
+
+.obra__pie-escenario {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+.obra__poema-titulo {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+.obra__estado {
+  color: var(--ink-muted);
+}
+.obra__subtitulo {
+  min-height: 1.6em;
+  font-size: 1.125rem;
+}
+
+.obra__poema {
+  margin-top: var(--space-4);
+  max-width: var(--measure);
+}
+.obra__poema summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  font-weight: 700;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.obra__poema h2 {
+  margin-top: var(--space-3);
+}
+
+.obra__enlace {
+  margin: var(--space-5) 0 0;
+  padding-top: var(--space-3);
+  border-top: var(--stroke-hairline) solid var(--line);
+}
+.obra__enlace a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.375rem;
+  color: var(--link);
+}
+
+.obra__inicio {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgb(238 237 243 / 0.88);
+}
+.obra__inicio .button {
+  font-size: 1.375rem;
+  padding: var(--space-3) var(--space-5);
+}
+
+/* ---------- Modo sala: obra a la izquierda, muro a la derecha, sin desplazamiento ---------- */
+/* Solo en pantallas anchas (la de la sala); en una angosta, la página se desplaza como siempre. */
+@media (min-width: 60rem) {
+  .obra--sala {
+    height: 100dvh;
+  }
+  .obra--sala .obra__main {
+    max-width: none;
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(18rem, 1fr);
+    gap: 3vw;
+    padding: 3.5vh 3vw;
+  }
+  .obra--sala .obra__pieza {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .obra--sala .obra__sitio { font-size: 5.5vh; }
+  .obra--sala .obra__laboratorio { font-size: 3vh; }
+  .obra--sala .obra__tema { font-size: 3.8vh; }
+  .obra--sala .obra__escenario { margin-top: 2.5vh; }
+  .obra--sala .obra__lienzo { width: min(100%, calc(56vh * 740 / 525)); }
+  .obra--sala .obra__poema-titulo { font-size: 2.4vh; }
+  .obra--sala .obra__estado { font-size: 2vh; }
+  .obra--sala .obra__subtitulo { font-size: 2.8vh; }
+  .obra--sala .obra__titulos { padding-right: 0; }
+  .obra--sala::before { right: auto; left: 60vw; }
+}
+
+.obra__muro {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 2vh 0 0 2.5vw;
+  border-left: var(--stroke-rule) solid var(--violet);
+}
+.obra__muro-titulo {
+  margin: 0;
+  font-size: 4.4vh;
+}
+.obra__muro-bajada {
+  margin: 0 0 2vh;
+  font-size: 2.4vh;
+  color: var(--ink-muted);
+}
+.obra__muro-versos {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  mask-image: linear-gradient(to bottom, transparent, #000 30%);
+}
+.obra__muro-versos li {
+  padding: 1vh 0;
+  font-size: 2.5vh;
+  line-height: 1.35;
+  border-bottom: var(--stroke-hairline) solid var(--line-soft);
+}
+.obra__muro-versos li:last-child {
+  font-weight: 700;
+  border-bottom: 0;
+}
+.obra__qr {
+  display: flex;
+  align-items: center;
+  gap: 1.5vw;
+  margin-top: 2.5vh;
+  padding-top: 2vh;
+  border-top: var(--stroke-hairline) solid var(--line);
+}
+.obra__qr img {
+  width: 17vh;
+  height: 17vh;
+  background: #fff;
+  padding: 0.6vh;
+}
+.obra__qr p {
+  margin: 0;
+  font-size: 2.3vh;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.obra__qr-url {
+  font-weight: 400;
+  font-size: 1.9vh;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Pieza 2 · Escribamos entonces ---------- */
+.escribamos {
+  position: relative;
+  z-index: 1;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 2.5rem) var(--space-6);
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (min-width: 48rem) {
+  .escribamos {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.escribamos__titulo {
+  margin: 0 0 var(--space-2);
+  padding-bottom: var(--space-2);
+  padding-right: clamp(3.5rem, 9vw, 7rem);
+  border-bottom: var(--stroke-rule) solid var(--violet);
+  font-size: clamp(2.25rem, 1.5rem + 3.5vw, 3.5rem);
+}
+
+.escribamos__bajada {
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.625rem);
+  margin-bottom: var(--space-4);
+}
+
+.escribamos__consigna {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.375rem;
+}
+
+.escribamos__campo {
+  width: 100%;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.escribamos__contador {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--ink-muted);
+}
+
+.escribamos__poema {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sheet);
+}
+.escribamos__poema-titulo {
+  margin-bottom: var(--space-3);
+}
+.escribamos__versos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.escribamos__versos li {
+  padding: var(--space-1) 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+.escribamos__verso--propio {
+  padding-left: var(--space-2) !important;
+  border-left: 3px solid var(--violet);
+}
+.escribamos__vacio {
+  color: var(--ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obra__hydra {
+    transition: none;
+  }
+}
