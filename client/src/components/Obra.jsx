@@ -180,6 +180,8 @@ export default function Obra({ modo = 'pagina' }) {
   }, [sala]);
 
   async function encenderSonido() {
+    // Si se toca antes de que cargue el módulo (conexión lenta), se carga ahora.
+    if (!moduloSonidoRef.current) moduloSonidoRef.current = await cargarSonido();
     const instancia = crearSonido(refsSonido);
     if (!instancia) return;
     // play() se llama dentro del gesto de la persona: el navegador lo permite.
