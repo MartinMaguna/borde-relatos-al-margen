@@ -169,6 +169,7 @@ Para cambiar una pista, reemplazá el archivo con el mismo nombre.
 
    Las dos pantallas siguen el mismo reloj: conviene que ambas computadoras tengan la hora automática.
 4. Para salir del modo quiosco: `Alt + F4`.
+   - **Abrí las dos pantallas unos 5 minutos antes.** Con una conexión lenta, el video de la intérprete (6,9 MB) y la música tardan en descargarse la primera vez; después quedan guardados en el navegador.
 5. El QR para la pared, que lleva a la obra en el celular, apunta a `https://relatosalmargen.org/obra`. Está listo para imprimir en la carpeta «Videoinstalación Generativa»: `QR pared - La forma de las cadenas.svg` (cualquier tamaño) y `.png`. Conviene imprimirlo de al menos 10 cm de lado, con la dirección escrita debajo.
 
 ### Moderación
