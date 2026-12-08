@@ -27,7 +27,7 @@ function tipoDeGrabacion() {
 /**
  * Grabar y enviar un verso en lengua de señas, de hasta 10 segundos, con la cámara del
  * celular. Pasos: abrir la cámara → grabar (se detiene sola a los 10 s) → revisar →
- * enviar. El video no se muestra hasta que el equipo lo aprueba.
+ * enviar. El video se muestra en la obra cuando el equipo lo aprueba (Panel → Videos).
  */
 export default function GrabadorVideo() {
   const announce = useAnnounce();
@@ -166,7 +166,7 @@ export default function GrabadorVideo() {
       if (!res.ok || !json?.ok) throw new Error(json?.error?.message ?? 'No se pudo enviar el video. Probá de nuevo.');
       setGrabacion(null);
       setPaso('enviado');
-      announce('Tu video llegó. Se va a ver en la obra cuando el equipo lo revise.');
+      announce('Tu video llegó. Gracias por sumarte al poema.');
     } catch (err) {
       setError(err.message || 'No se pudo enviar el video. Probá de nuevo.');
       setPaso('revision');
@@ -179,7 +179,7 @@ export default function GrabadorVideo() {
         Tu verso en lengua de señas
       </h2>
       <p className="grabador__texto">
-        Grabá un video de hasta {VIDEO_SEGUNDOS} segundos con la cámara. Se graba sin sonido. Antes de mostrarse en la obra, el equipo lo revisa.
+        Grabá un video de hasta {VIDEO_SEGUNDOS} segundos con la cámara.
       </p>
 
       {error && (
@@ -203,7 +203,7 @@ export default function GrabadorVideo() {
         <video className="grabador__revision" src={grabacion.url} controls muted playsInline aria-label="Tu video grabado (sin sonido)" />
       )}
 
-      {paso === 'enviado' && <p className="notice notice--success">Tu video llegó. Se va a ver en la obra cuando el equipo lo revise.</p>}
+      {paso === 'enviado' && <p className="notice notice--success">Tu video llegó. Gracias por sumarte al poema.</p>}
 
       <div className="button-group">
         {(paso === 'inicial' || paso === 'enviado') && (

@@ -78,6 +78,15 @@ export class Sonido {
     this.callar();
   }
 
+  /**
+   * Por dónde va la grabación de «La forma de las cadenas» (segundos), o null si no
+   * está sonando. Con esto el texto sigue a lo que se escucha, no al reloj: si la voz
+   * tarda en arrancar o se atrasa, el texto la espera.
+   */
+  tiempoVoz() {
+    return this.voz.paused || this.voz.seeking ? null : this.voz.currentTime;
+  }
+
   get sonando() {
     return !this.musica.paused;
   }

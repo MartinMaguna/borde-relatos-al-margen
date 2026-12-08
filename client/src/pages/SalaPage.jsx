@@ -4,8 +4,8 @@ import { TITULO } from '../obra/poema.js';
 import { useTemaClaro } from '../obra/useVersos.js';
 
 /**
- * /sala: la pantalla del museo. Pantalla completa sin el encabezado del sitio:
- * la obra a la izquierda; el muro de versos y el QR a «Escribamos entonces» a la derecha.
+ * /sala: la pantalla del museo con el sonido. Pantalla completa, sin el encabezado
+ * del sitio: la obra sola, centrada. El muro de versos va en /monitor.
  */
 export default function SalaPage() {
   useTemaClaro();

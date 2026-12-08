@@ -51,7 +51,7 @@ describe('Escribamos entonces · verso en lengua de señas', () => {
     await renderRoute('/escribamos-entonces');
     const seccion = screen.getByRole('region', { name: 'Tu verso en lengua de señas' });
     expect(seccion).toHaveTextContent('hasta 10 segundos');
-    expect(seccion).toHaveTextContent('el equipo lo revisa');
+    expect(seccion).not.toHaveTextContent('revisa');
 
     const user = userEvent.setup();
     await user.click(within(seccion).getByRole('button', { name: 'Abrir la cámara' }));

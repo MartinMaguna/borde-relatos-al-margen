@@ -222,34 +222,65 @@
   padding: var(--space-3) var(--space-5);
 }
 
-/* ---------- Modo sala: obra a la izquierda, muro a la derecha, sin desplazamiento ---------- */
-/* Solo en pantallas anchas (la de la sala); en una angosta, la página se desplaza como siempre. */
+/* ---------- Pantallas del museo: /sala (con sonido) y /monitor (con el muro) ---------- */
+/* Solo en pantallas anchas; en una angosta, la página se desplaza como siempre. */
 @media (min-width: 60rem) {
-  .obra--sala {
+  .obra--sala,
+  .obra--monitor {
     height: 100dvh;
   }
-  .obra--sala .obra__main {
+  .obra--sala .obra__main,
+  .obra--monitor .obra__main {
     max-width: none;
     height: 100dvh;
     display: grid;
-    grid-template-columns: minmax(0, 1.8fr) minmax(18rem, 1fr);
     gap: 3vw;
     padding: 3.5vh 3vw;
   }
-  .obra--sala .obra__pieza {
+  .obra--monitor .obra__main {
+    grid-template-columns: minmax(0, 1.8fr) minmax(18rem, 1fr);
+  }
+  .obra--sala .obra__main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(.obra--sala, .obra--monitor) .obra__pieza {
     display: flex;
     flex-direction: column;
     min-height: 0;
   }
-  .obra--sala .obra__sitio { font-size: 5.5vh; }
-  .obra--sala .obra__laboratorio { font-size: 3vh; }
-  .obra--sala .obra__tema { font-size: 3.8vh; }
-  .obra--sala .obra__escenario { margin-top: 2.5vh; }
-  .obra--sala .obra__lienzo { width: min(100%, calc(56vh * 740 / 525)); }
-  .obra--sala .obra__poema-titulo { font-size: 2.4vh; }
-  .obra--sala .obra__subtitulo { font-size: 2.8vh; }
-  .obra--sala .obra__titulos { padding-right: 0; }
-  .obra--sala::before { right: auto; left: 60vw; }
+  :is(.obra--sala, .obra--monitor) .obra__sitio { font-size: 5.5vh; }
+  :is(.obra--sala, .obra--monitor) .obra__laboratorio { font-size: 3vh; }
+  :is(.obra--sala, .obra--monitor) .obra__tema { font-size: 3.8vh; }
+  :is(.obra--sala, .obra--monitor) .obra__escenario { margin-top: 2.5vh; }
+  :is(.obra--sala, .obra--monitor) .obra__poema-titulo { font-size: 2.4vh; }
+  :is(.obra--sala, .obra--monitor) .obra__subtitulo { font-size: 2.8vh; }
+  :is(.obra--sala, .obra--monitor) .obra__titulos { padding-right: 0; }
+  .obra--monitor .obra__lienzo { width: min(100%, calc(56vh * 740 / 525)); }
+
+  /* Sala: la obra centrada y el texto en imprenta centrado debajo de la intérprete. */
+  .obra--sala .obra__lienzo {
+    width: min(100%, calc(60vh * 740 / 525));
+    margin-inline: auto;
+  }
+  .obra--sala .obra__pie-escenario {
+    width: min(100%, calc(60vh * 740 / 525));
+    margin-inline: auto;
+    justify-items: center;
+    text-align: center;
+  }
+  .obra--sala .obra__encabezado {
+    padding-right: 9vw; /* lugar para el círculo de la esquina */
+  }
+
+  /* El círculo de degradado, cerca del borde derecho. */
+  :is(.obra--sala, .obra--monitor)::before {
+    left: auto;
+    right: 2vw;
+    top: 3vh;
+  }
+  .obra--monitor .obra__muro {
+    padding-top: 12vh; /* el muro empieza debajo del círculo */
+  }
 }
 
 .obra__muro {
@@ -421,7 +452,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain; /* las manos y la cara enteras, aunque el video sea vertical */
+  object-fit: cover; /* ocupa todo el cuadro, sin barras */
   background: #1d1a26;
   filter: grayscale(1) contrast(1.05);
   opacity: 0;
@@ -434,7 +465,7 @@
   opacity: 0;
 }
 
-/* ---------- Controles: sonido y (en la sala) el interruptor del muro ---------- */
+/* ---------- Controles: el botón de sonido ---------- */
 .obra__controles {
   display: flex;
   flex-wrap: wrap;
@@ -442,59 +473,8 @@
   gap: var(--space-2);
 }
 
-.obra__interruptor {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--target-min);
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--ink);
-  font: 700 0.9375rem/1.2 var(--font-text);
-  cursor: pointer;
-}
-.obra__interruptor-pista {
-  position: relative;
-  width: 2.5rem;
-  height: 1.375rem;
-  border: var(--stroke-rule) solid var(--indigo);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-}
-.obra__interruptor-perilla {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 0.875rem;
-  height: 0.875rem;
-  border-radius: var(--radius-circle);
-  background: var(--indigo);
-  transition: transform 0.2s ease;
-}
-.obra__interruptor[aria-checked='true'] .obra__interruptor-pista {
-  background: var(--indigo);
-}
-.obra__interruptor[aria-checked='true'] .obra__interruptor-perilla {
-  background: var(--on-brand);
-  transform: translateX(1.125rem);
-}
-
-/* Sala sin el muro: la obra ocupa todo el ancho. */
-@media (min-width: 60rem) {
-  .obra--sala.obra--sin-muro .obra__main {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .obra--sala.obra--sin-muro .obra__lienzo {
-    width: min(100%, calc(62vh * 740 / 525));
-    margin-inline: auto;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .obra__video-colectivo,
-  .obra__interruptor-perilla {
+  .obra__video-colectivo {
     transition: none;
   }
 }

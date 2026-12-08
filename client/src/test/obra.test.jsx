@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axeViolations, fail, mockApi, ok, renderRoute } from './utils.jsx';
-import { CICLO_S, INICIO_FORMA_S, VERSOS, enLectura, faseDelCiclo, proximaLectura, versoEn } from '../obra/poema.js';
+import { CICLO_S, INICIO_FORMA_S, VERSOS, enLectura, faseDelCiclo, proximaLectura, versoEn, versoEnGrabacion } from '../obra/poema.js';
 import { ReproductorVideos } from '../obra/videosColectivos.js';
 import { aBraille, aUnicode } from '../obra/braille.js';
 import { LectorColectivo, SIN_VERSOS } from '../obra/colectiva.js';
@@ -68,6 +68,13 @@ describe('reloj de la obra', () => {
     expect(VERSOS[versoEn(L + 11.2).indice].texto).toBe('somos niños tristes que juegan a la rayuela.');
     expect(versoEn(L + 74).indice).toBe(VERSOS.length - 1);
     expect(versoEn(100).indice).toBe(-1);
+    // En la grabación: el texto aparece 0,15 s antes que la voz y la cursiva se completa
+    // cuando el verso termina de decirse (no cuando empieza el siguiente).
+    expect(versoEnGrabacion(VERSOS[1].t - 0.1).indice).toBe(1);
+    expect(versoEnGrabacion(VERSOS[1].t - 0.3).indice).toBe(0);
+    expect(versoEnGrabacion(VERSOS[0].fin).progreso).toBe(1);
+    expect(versoEnGrabacion((VERSOS[0].t + VERSOS[0].fin) / 2).progreso).toBeCloseTo(0.5);
+    for (let i = 1; i < VERSOS.length; i++) expect(VERSOS[i].t).toBeGreaterThanOrEqual(VERSOS[i - 1].fin);
   });
 });
 
@@ -201,15 +208,14 @@ describe('La obra', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
-  test('/sala: pantalla completa con muro de versos y QR; si el navegador bloquea el sonido, ofrece iniciarlo', async () => {
+  test('/sala: pantalla completa con sonido, la obra sola (sin muro ni interruptor); si el navegador bloquea el sonido, ofrece iniciarlo', async () => {
     sonido.creados = 0;
     sonido.permitido = false;
     mockApi({ '/verses': ok(VERSOS_API) });
     const { router } = await renderRoute('/sala');
     expect(screen.queryByRole('banner')).toBeNull();
-    const muro = await screen.findByRole('complementary', { name: 'Escribamos entonces' });
-    await waitFor(() => expect(within(muro).getAllByRole('listitem').map((li) => li.textContent)).toEqual(VERSOS_API.map((v) => v.text)));
-    expect(await within(muro).findByRole('img', { name: 'Código QR hacia Escribamos entonces' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
     const iniciar = await screen.findByRole('button', { name: 'Iniciar la obra con sonido' });
     sonido.permitido = true;
     await userEvent.setup().click(iniciar);
@@ -218,18 +224,26 @@ describe('La obra', () => {
     expect(sonido.creados).toBe(1);
     expect(await axeViolations()).toEqual([]);
 
-    // El muro «Escribamos entonces» se oculta y se vuelve a mostrar con un interruptor.
-    const interruptor = screen.getByRole('switch', { name: 'Escribamos entonces' });
-    expect(interruptor).toHaveAttribute('aria-checked', 'true');
-    await userEvent.setup().click(interruptor);
-    expect(interruptor).toHaveAttribute('aria-checked', 'false');
-    expect(screen.queryByRole('complementary', { name: 'Escribamos entonces' })).toBeNull();
-    await userEvent.setup().click(interruptor);
-    expect(await screen.findByRole('complementary', { name: 'Escribamos entonces' })).toBeInTheDocument();
-
     // La dirección anterior de la sala lleva a /sala.
     await router.navigate('/obra?sala=1');
     await waitFor(() => expect(router.state.location.pathname).toBe('/sala'));
+  });
+
+  test('/monitor: la obra y el muro «Escribamos entonces» con QR, sin sonido', async () => {
+    sonido.creados = 0;
+    mockApi({ '/verses': ok(VERSOS_API) });
+    await renderRoute('/monitor');
+    expect(screen.queryByRole('banner')).toBeNull();
+    const muro = await screen.findByRole('complementary', { name: 'Escribamos entonces' });
+    await waitFor(() => expect(within(muro).getAllByRole('listitem').map((li) => li.textContent)).toEqual(VERSOS_API.map((v) => v.text)));
+    expect(within(muro).getByText('Poesía colectiva')).toBeInTheDocument();
+    expect(await within(muro).findByRole('img', { name: 'Código QR hacia Escribamos entonces' })).toBeInTheDocument();
+    // Sin sonido: ni botón, ni aviso para iniciarlo, y no se crea el reproductor.
+    expect(screen.queryByRole('button', { name: 'Sonido' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Iniciar la obra con sonido' })).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(sonido.creados).toBe(0);
+    expect(await axeViolations()).toEqual([]);
   });
 });
 

@@ -19,6 +19,7 @@ import VersesAdminPage from '../pages/panel/VersesAdminPage.jsx';
 import VideosAdminPage from '../pages/panel/VideosAdminPage.jsx';
 import ObraPage from '../pages/ObraPage.jsx';
 import SalaPage from '../pages/SalaPage.jsx';
+import MonitorPage from '../pages/MonitorPage.jsx';
 import EscribamosPage from '../pages/EscribamosPage.jsx';
 import { CATEGORIES, SITE_NAME } from '../lib/site.js';
 import { siteLoader } from '../lib/siteSettings.js';
@@ -85,6 +86,7 @@ export const routes = [
   },
   // Videoinstalación y poesía colectiva: páginas sueltas, sin la cabecera ni el pie del sitio.
   { path: '/sala', element: <SalaPage />, errorElement: <ErrorPage /> },
+  { path: '/monitor', element: <MonitorPage />, errorElement: <ErrorPage /> },
   { path: '/escribamos-entonces', element: <EscribamosPage />, errorElement: <ErrorPage /> },
   {
     path: '/',

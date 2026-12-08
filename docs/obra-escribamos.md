@@ -5,7 +5,8 @@ para la presentación del Laboratorio *Cuerpo, relato y poesía*
 (Biblioteca Nacional de Uruguay, jueves 10 de diciembre, 18:00).
 
 - La obra: <https://relatosalmargen.org/obra> (dentro del sitio, con su encabezado; sin entrada en el menú)
-- Pantalla de la sala: <https://relatosalmargen.org/sala> (la dirección anterior, `/obra?sala=1`, lleva ahí)
+- Pantalla de la sala, **con el sonido**: <https://relatosalmargen.org/sala> (la obra sola; la dirección anterior, `/obra?sala=1`, lleva ahí)
+- Monitor, **sin sonido**: <https://relatosalmargen.org/monitor> (la obra y el muro «Escribamos entonces» con el QR)
 
 ### Cómo funciona hoy (ajustes posteriores al prompt)
 - **Ciclo de 5 minutos** según el reloj del dispositivo (18:00, 18:05…), en tres momentos:
@@ -15,7 +16,7 @@ para la presentación del Laboratorio *Cuerpo, relato y poesía*
   - Si hay videos, la poesía escrita se corta a los 2:30 para dejarles tiempo; lo que no se llegó a leer o a ver sigue en el ciclo siguiente.
 - Cada verso aparece en cursiva sobre la imagen y en imprenta debajo, con el título de lo que se está viendo.
 - **Sonido encendido desde el inicio.** Si el navegador lo bloquea, empieza con el primer toque o tecla. Un botón chico lo apaga.
-- **Sala**: un interruptor «Escribamos entonces» oculta o muestra la columna del muro (versos y QR). Se recuerda en esa computadora.
+- **Sincronía**: en la pantalla con sonido, el texto (cursiva e imprenta) sigue a la grabación que se escucha, no al reloj. Cada verso tiene su inicio y su fin medidos sobre la voz (ventanas de 20 ms); la imprenta aparece 0,15 s antes, como un subtítulo, y la cursiva se completa cuando el verso termina de decirse.
 - **Versos**: de 3 a 140 caracteres.
 
 ### Videos en lengua de señas
@@ -160,8 +161,15 @@ Para cambiar una pista, reemplazá el archivo con el mismo nombre.
    ```
 
    Sin esa opción, tocá «Iniciar la obra con sonido» una vez.
-3. Para salir del modo quiosco: `Alt + F4`.
-4. El QR para la pared, que lleva a la obra en el celular, apunta a `https://relatosalmargen.org/obra`. Está listo para imprimir en la carpeta «Videoinstalación Generativa»: `QR pared - La forma de las cadenas.svg` (cualquier tamaño) y `.png`. Conviene imprimirlo de al menos 10 cm de lado, con la dirección escrita debajo.
+3. **Monitor** (otra computadora o la misma con una segunda pantalla), sin sonido:
+
+   ```powershell
+   & "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --kiosk "https://relatosalmargen.org/monitor" --edge-kiosk-type=fullscreen
+   ```
+
+   Las dos pantallas siguen el mismo reloj: conviene que ambas computadoras tengan la hora automática.
+4. Para salir del modo quiosco: `Alt + F4`.
+5. El QR para la pared, que lleva a la obra en el celular, apunta a `https://relatosalmargen.org/obra`. Está listo para imprimir en la carpeta «Videoinstalación Generativa»: `QR pared - La forma de las cadenas.svg` (cualquier tamaño) y `.png`. Conviene imprimirlo de al menos 10 cm de lado, con la dirección escrita debajo.
 
 ### Moderación
 1. Entrá al panel. En el menú, «Versos».

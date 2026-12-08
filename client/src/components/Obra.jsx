@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import '@fontsource/caveat/latin-500.css';
 import '../styles/obra.css';
-import { DURACION_LSU_S, LIMITE_ESCRITA_S, TITULO, VERSOS, enLectura, faseDeLectura, faseDelCiclo, versoEn } from '../obra/poema.js';
+import { DURACION_LSU_S, LIMITE_ESCRITA_S, TITULO, VERSOS, enLectura, faseDeLectura, faseDelCiclo, versoEn, versoEnGrabacion } from '../obra/poema.js';
 import { LectorColectivo, SIN_VERSOS } from '../obra/colectiva.js';
 import { ReproductorVideos } from '../obra/videosColectivos.js';
 import { useVersos, useVideos } from '../obra/useVersos.js';
 import { cargarMotor, cargarQr, cargarSonido } from '../obra/cargar.js';
 
-const TICK_MS = 250;
+// Cada 100 ms: el texto cambia a tiempo con la voz (React solo redibuja si cambió algo).
+const TICK_MS = 100;
 export const RUTA_ESCRIBAMOS = '/escribamos-entonces';
 const TITULOS = {
   forma: TITULO,
@@ -15,7 +16,6 @@ const TITULOS = {
   videos: 'Poesía colectiva en lengua de señas',
   reposo: 'Poesía colectiva',
 };
-const CLAVE_MURO = 'obra-muro-visible';
 
 const prefiereMenosMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -66,19 +66,12 @@ function IconoSonido({ encendido }) {
   );
 }
 
-function leerMuroVisible() {
-  try {
-    return localStorage.getItem(CLAVE_MURO) !== 'no';
-  } catch {
-    return true;
-  }
-}
-
 /**
  * «La forma de las cadenas».
  *   - "pagina" (/obra): dentro del sitio, con su encabezado.
- *   - "sala" (/sala): pantalla del museo; el muro «Escribamos entonces» (versos y QR)
- *     a la derecha, que se oculta o se muestra con un interruptor.
+ *   - "sala" (/sala): la pantalla del museo con el sonido; la obra sola, centrada.
+ *   - "monitor" (/monitor): otra pantalla, sin sonido: la obra y, a la derecha, el muro
+ *     «Escribamos entonces» (versos y QR). Las dos siguen el mismo reloj.
  *
  * Ciclo de 5 minutos según el reloj, en tres momentos:
  *   1. "escrita": la poesía colectiva, verso por verso, dicha con la voz del dispositivo.
@@ -92,6 +85,9 @@ function leerMuroVisible() {
  */
 export default function Obra({ modo = 'pagina' }) {
   const sala = modo === 'sala';
+  const monitor = modo === 'monitor';
+  const suelta = sala || monitor; // pantalla completa, sin el encabezado del sitio
+  const conSonido = !monitor;
 
   const [reloj, setReloj] = useState(leerReloj);
   const [momento, setMomento] = useState('escrita');
@@ -99,7 +95,6 @@ export default function Obra({ modo = 'pagina' }) {
   const [conHydra, setConHydra] = useState(false);
   // activo: suena. bloqueado: el navegador espera un gesto. apagado: la persona lo apagó.
   const [sonido, setSonido] = useState({ activo: false, bloqueado: false, apagado: false });
-  const [muroVisible, setMuroVisible] = useState(leerMuroVisible);
   const [qr, setQr] = useState(null);
   const { versos } = useVersos();
   const videos = useVideos();
@@ -144,6 +139,9 @@ export default function Obra({ modo = 'pagina' }) {
 
       if (r.lectura) {
         ahora = 'forma';
+        // Con la voz sonando, el texto sigue a la grabación (lo que se escucha), no al reloj.
+        const t = voz?.tiempoVoz?.();
+        if (t != null) Object.assign(r, (({ indice, progreso }) => ({ verso: indice, progreso }))(versoEnGrabacion(t)));
         lector.pausar();
         reproductor?.pausar();
         estadoRef.current.colectiva = null;
@@ -216,8 +214,9 @@ export default function Obra({ modo = 'pagina' }) {
     };
   }, []);
 
-  // Sonido: encendido desde el inicio.
+  // Sonido: encendido desde el inicio (el monitor no tiene sonido).
   useEffect(() => {
+    if (!conSonido) return undefined;
     let cancelado = false;
     const eventos = ['pointerdown', 'keydown'];
     // Primer gesto en la página (que no sea el botón de sonido, que tiene su propio manejo).
@@ -248,18 +247,20 @@ export default function Obra({ modo = 'pagina' }) {
       sonidoRef.current?.destruir();
       sonidoRef.current = null;
     };
-  }, []);
+  }, [conSonido]);
 
-  // QR y pantalla siempre encendida: solo en la sala.
+  // Pantallas del museo: siempre encendidas; el monitor, además, con el QR.
   useEffect(() => {
-    if (!sala) return undefined;
+    if (!suelta) return undefined;
     let cancelado = false;
-    cargarQr()
-      .then(({ default: QRCode }) =>
-        QRCode.toString(`${window.location.origin}${RUTA_ESCRIBAMOS}`, { type: 'svg', margin: 1, color: { dark: '#16122b', light: '#ffffff' } }),
-      )
-      .then((svg) => !cancelado && setQr(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`))
-      .catch(() => {});
+    if (monitor) {
+      cargarQr()
+        .then(({ default: QRCode }) =>
+          QRCode.toString(`${window.location.origin}${RUTA_ESCRIBAMOS}`, { type: 'svg', margin: 1, color: { dark: '#16122b', light: '#ffffff' } }),
+        )
+        .then((svg) => !cancelado && setQr(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`))
+        .catch(() => {});
+    }
     let bloqueo = null;
     const pedirPantalla = () =>
       navigator.wakeLock
@@ -273,7 +274,7 @@ export default function Obra({ modo = 'pagina' }) {
       bloqueo?.release?.();
       document.removeEventListener('visibilitychange', pedirPantalla);
     };
-  }, [sala]);
+  }, [suelta, monitor]);
 
   async function encender() {
     quitarEscuchaRef.current();
@@ -295,40 +296,20 @@ export default function Obra({ modo = 'pagina' }) {
     }
   }
 
-  function alternarMuro() {
-    const visible = !muroVisible;
-    setMuroVisible(visible);
-    try {
-      localStorage.setItem(CLAVE_MURO, visible ? 'si' : 'no');
-    } catch {
-      // Sin almacenamiento local: vale solo hasta recargar.
-    }
-  }
-
   const titulo = TITULOS[reloj.lectura ? 'forma' : momento];
   const versoVisible = reloj.lectura ? (reloj.verso >= 0 ? VERSOS[reloj.verso].texto : '') : colectiva;
-  const conMuro = sala && muroVisible;
   const clase = [
     'obra',
     `obra--${modo}`,
     `obra--momento-${reloj.lectura ? 'forma' : momento}`,
     reloj.lectura && 'obra--lectura',
     conHydra && 'obra--hydra',
-    sala && !muroVisible && 'obra--sin-muro',
   ]
     .filter(Boolean)
     .join(' ');
 
-  const controles = (
+  const controles = conSonido && (
     <div className="obra__controles">
-      {sala && (
-        <button type="button" role="switch" aria-checked={muroVisible} className="obra__interruptor" onClick={alternarMuro}>
-          <span className="obra__interruptor-pista" aria-hidden="true">
-            <span className="obra__interruptor-perilla" />
-          </span>
-          Escribamos entonces
-        </button>
-      )}
       <button
         ref={botonSonidoRef}
         type="button"
@@ -347,14 +328,14 @@ export default function Obra({ modo = 'pagina' }) {
     <div className="obra__pieza">
       <div className="obra__encabezado">
         <div className="obra__titulos">
-          {sala && (
+          {suelta && (
             <>
               <h1 className="obra__sitio">Relatos al margen</h1>
               <div className="obra__regla" aria-hidden="true" />
             </>
           )}
           <p className="obra__laboratorio">Presentación del Laboratorio:</p>
-          {sala ? (
+          {suelta ? (
             <p className="obra__tema">Cuerpo, relato y poesía</p>
           ) : (
             <h1 tabIndex={-1} className="obra__tema">
@@ -403,13 +384,13 @@ export default function Obra({ modo = 'pagina' }) {
     </div>
   );
 
-  if (!sala) return <div className={clase}>{pieza}</div>;
+  if (!suelta) return <div className={clase}>{pieza}</div>;
 
   return (
     <div className={clase}>
       <main id="contenido" className="obra__main">
         {pieza}
-        {conMuro && (
+        {monitor && (
           <aside className="obra__muro" aria-labelledby="muro-titulo">
             <h2 id="muro-titulo" className="obra__muro-titulo">
               Escribamos entonces
