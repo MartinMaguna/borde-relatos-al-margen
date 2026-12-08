@@ -25,6 +25,14 @@ const envSchema = z.object({
   // Escribamos entonces: segundos entre versos de una misma conexión, y versos por red (IP) cada 10 minutos.
   VERSE_INTERVAL_SECONDS: z.coerce.number().int().positive().default(20),
   VERSE_NETWORK_LIMIT: z.coerce.number().int().positive().default(30),
+  // Videos en lengua de señas: segundos entre envíos de una conexión, envíos por red cada 10 minutos,
+  // peso máximo de cada video (Vercel admite hasta 4,5 MB por petición), videos esperando revisión
+  // y espacio total en la base (el plan gratuito de Atlas tiene 512 MB).
+  VIDEO_INTERVAL_SECONDS: z.coerce.number().int().positive().default(60),
+  VIDEO_NETWORK_LIMIT: z.coerce.number().int().positive().default(15),
+  VIDEO_MAX_BYTES: z.coerce.number().int().positive().max(4_000_000).default(3 * 1024 * 1024),
+  VIDEO_MAX_PENDING: z.coerce.number().int().positive().default(60),
+  VIDEO_TOTAL_MB: z.coerce.number().int().positive().default(200),
   // Envío por correo de los mensajes de contacto (Resend). Sin estas dos variables,
   // los mensajes igual se guardan y se leen en el panel → Mensajes.
   RESEND_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),

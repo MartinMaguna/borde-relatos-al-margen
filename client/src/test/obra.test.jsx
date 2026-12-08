@@ -2,7 +2,8 @@ import { describe, expect, test, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axeViolations, fail, mockApi, ok, renderRoute } from './utils.jsx';
-import { CICLO_S, VERSOS, enLectura, faseDelCiclo, proximaLectura, versoEn } from '../obra/poema.js';
+import { CICLO_S, INICIO_FORMA_S, VERSOS, enLectura, faseDelCiclo, proximaLectura, versoEn } from '../obra/poema.js';
+import { ReproductorVideos } from '../obra/videosColectivos.js';
 import { aBraille, aUnicode } from '../obra/braille.js';
 import { LectorColectivo, SIN_VERSOS } from '../obra/colectiva.js';
 import { vozEnEspanol } from '../obra/sonido.js';
@@ -41,25 +42,31 @@ const VERSOS_API = [
 ];
 
 describe('reloj de la obra', () => {
-  // Hora local: 18:00:00 en punto (los ciclos arrancan en minutos múltiplos de 3).
+  // Hora local (los ciclos arrancan en minutos múltiplos de 5).
   const a = (h, m, s) => new Date(2026, 11, 10, h, m, s).getTime();
 
-  test('cada 5 minutos se lee el poema durante 76 s', () => {
+  test('ciclo de 5 minutos: «La forma de las cadenas» son los últimos 76 s', () => {
     expect(faseDelCiclo(a(18, 0, 0))).toBeCloseTo(0);
-    expect(enLectura(faseDelCiclo(a(18, 1, 15)))).toBe(true);
-    expect(enLectura(faseDelCiclo(a(18, 1, 17)))).toBe(false);
+    expect(INICIO_FORMA_S).toBe(224);
+    expect(enLectura(faseDelCiclo(a(18, 1, 15)))).toBe(false);
+    expect(enLectura(faseDelCiclo(a(18, 3, 44)))).toBe(true);
+    expect(enLectura(faseDelCiclo(a(18, 4, 59)))).toBe(true);
+    expect(enLectura(faseDelCiclo(a(18, 5, 0)))).toBe(false);
     expect(faseDelCiclo(a(18, 5, 30))).toBeCloseTo(30);
     expect(CICLO_S).toBe(300);
-    expect(proximaLectura(a(18, 1, 0)).getTime()).toBe(a(18, 5, 0));
+    expect(proximaLectura(a(18, 1, 0)).getTime()).toBe(a(18, 3, 44));
+    expect(proximaLectura(a(18, 4, 0)).getTime()).toBe(a(18, 8, 44));
   });
 
   test('versos sincronizados con la voz', () => {
-    expect(versoEn(0.5).indice).toBe(-1);
-    expect(versoEn(1.4)).toEqual({ indice: 0, progreso: 0 });
-    expect(VERSOS[versoEn(31.5).indice].texto).toBe('Escribamos entonces, que es nuestro deber decir,');
+    const L = INICIO_FORMA_S;
+    expect(versoEn(L + 0.5).indice).toBe(-1);
+    expect(versoEn(L + 1.4).indice).toBe(0);
+    expect(versoEn(L + 1.4).progreso).toBeCloseTo(0);
+    expect(VERSOS[versoEn(L + 31.5).indice].texto).toBe('Escribamos entonces, que es nuestro deber decir,');
     // Tiempos medidos sobre la grabación: el cuarto verso empieza a los 11 s.
-    expect(VERSOS[versoEn(11.2).indice].texto).toBe('somos niños tristes que juegan a la rayuela.');
-    expect(versoEn(74).indice).toBe(VERSOS.length - 1);
+    expect(VERSOS[versoEn(L + 11.2).indice].texto).toBe('somos niños tristes que juegan a la rayuela.');
+    expect(versoEn(L + 74).indice).toBe(VERSOS.length - 1);
     expect(versoEn(100).indice).toBe(-1);
   });
 });
@@ -95,6 +102,42 @@ test('poesía colectiva: se lee completa una vez por ciclo, con voz si hay sonid
   // Si el ciclo se corta a mitad del poema, el siguiente sigue desde donde quedó.
   l2.pausar();
   expect([0, 2500].map((t) => l2.actualizar(t, lista, null).texto)).toEqual(['', 'dos']);
+});
+
+test('la lectura escrita se puede cortar para dar lugar a los videos; el próximo ciclo sigue desde ahí', () => {
+  const lista = ['uno', 'dos', 'tres'];
+  const lector = new LectorColectivo();
+  lector.actualizar(0, lista, null);
+  expect(lector.actualizar(2500, lista, null).texto).toBe('uno');
+  lector.terminar();
+  expect(lector.terminado).toBe(true);
+  lector.pausar();
+  expect([0, 2500].map((t) => lector.actualizar(t, lista, null).texto)).toEqual(['', 'uno']);
+  // Cortada antes de empezar: no arranca en ese ciclo.
+  const otro = new LectorColectivo();
+  otro.terminar();
+  expect(otro.terminado).toBe(true);
+});
+
+test('videos del público: uno detrás de otro, una vez por ciclo; si uno se traba, pasa al siguiente', () => {
+  const video = new EventTarget();
+  video.play = vi.fn(() => Promise.resolve());
+  video.pause = vi.fn();
+  const rep = new ReproductorVideos(video);
+  const lista = [{ url: '/a' }, { url: '/b' }];
+  expect(rep.actualizar(lista, 0)).toBe(true);
+  expect(video.src).toBe('/a');
+  video.dispatchEvent(new Event('ended'));
+  expect(rep.actualizar(lista, 9000)).toBe(true);
+  expect(video.src).toBe('/b');
+  // Trabado más de 12 s: se termina la ronda.
+  expect(rep.actualizar(lista, 22_000)).toBe(false);
+  expect(rep.actualizar(lista, 23_000)).toBe(false);
+  // Próximo ciclo: empieza de nuevo.
+  rep.pausar();
+  expect(rep.actualizar(lista, 30_000)).toBe(true);
+  expect(video.src).toBe('/a');
+  expect(rep.actualizar([], 30_500)).toBe(false);
 });
 
 test('voz de la poesía colectiva: la más natural en español, y entre iguales la de Uruguay', () => {
@@ -175,6 +218,15 @@ describe('La obra', () => {
     expect(sonido.creados).toBe(1);
     expect(await axeViolations()).toEqual([]);
 
+    // El muro «Escribamos entonces» se oculta y se vuelve a mostrar con un interruptor.
+    const interruptor = screen.getByRole('switch', { name: 'Escribamos entonces' });
+    expect(interruptor).toHaveAttribute('aria-checked', 'true');
+    await userEvent.setup().click(interruptor);
+    expect(interruptor).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByRole('complementary', { name: 'Escribamos entonces' })).toBeNull();
+    await userEvent.setup().click(interruptor);
+    expect(await screen.findByRole('complementary', { name: 'Escribamos entonces' })).toBeInTheDocument();
+
     // La dirección anterior de la sala lleva a /sala.
     await router.navigate('/obra?sala=1');
     await waitFor(() => expect(router.state.location.pathname).toBe('/sala'));
@@ -189,7 +241,7 @@ describe('Escribamos entonces', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Escribamos entonces' })).toBeInTheDocument();
     expect(screen.getByText('Poesía colectiva')).toBeInTheDocument();
     const campo = screen.getByRole('textbox', { name: 'Esta poesía necesita de tus versos.' });
-    expect(campo).toHaveAccessibleDescription('240 caracteres disponibles');
+    expect(campo).toHaveAccessibleDescription('140 caracteres disponibles');
     expect(screen.getByRole('heading', { level: 2, name: 'El poema, hasta ahora' })).toBeInTheDocument();
     expect(await screen.findByText('Mis manos también dicen poesía')).toBeInTheDocument();
     expect(screen.queryByRole('banner')).toBeNull();
@@ -197,7 +249,7 @@ describe('Escribamos entonces', () => {
 
     const user = userEvent.setup();
     await user.type(campo, 'Escribo con el cuerpo entero');
-    expect(screen.getByText(/212 caracteres/)).toBeInTheDocument();
+    expect(screen.getByText(/112 caracteres/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Enviar verso' }));
     await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Tu verso ya es parte del poema.'));
     expect(calls.find((c) => c.method === 'POST').body).toEqual({ text: 'Escribo con el cuerpo entero', website: '' });

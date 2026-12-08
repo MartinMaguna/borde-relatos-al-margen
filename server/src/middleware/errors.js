@@ -51,14 +51,16 @@ function normalize(err) {
 export function errorHandler(rawErr, _req, res, _next) {
   const err = normalize(rawErr);
   const status = err.status ?? err.statusCode ?? 500;
-  if (status >= 500) console.error(rawErr);
+  // Un HttpError lo escribimos nosotros (p. ej. 503 "no estamos recibiendo más videos"):
+  // su mensaje es para la persona. Cualquier otro error 5xx puede traer detalles internos.
+  const interno = status >= 500 && !(err instanceof HttpError);
+  if (interno) console.error(rawErr);
 
   res.status(status).json({
     ok: false,
     error: {
-      // En errores 500 no exponemos detalles internos al cliente.
-      message: status >= 500 ? 'Error interno del servidor' : err.message,
-      code: status >= 500 ? 'INTERNAL_ERROR' : (err.code ?? 'ERROR'),
+      message: interno ? 'Error interno del servidor' : err.message,
+      code: interno ? 'INTERNAL_ERROR' : (err.code ?? 'ERROR'),
       ...(err.details && { details: err.details }),
     },
   });

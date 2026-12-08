@@ -26,6 +26,22 @@ export class LectorColectivo {
     this.ronda = null;
   }
 
+  /** Si ya se leyó todo en este ciclo (o se cortó para dar lugar a los videos). */
+  get terminado() {
+    return Boolean(this.ronda?.terminado);
+  }
+
+  /** Corta la lectura de este ciclo; el próximo sigue desde el verso que no se llegó a leer. */
+  terminar() {
+    if (!this.ronda) {
+      this.ronda = { actual: null, siguiente: 0, terminado: true };
+      return;
+    }
+    if (this.ronda.terminado) return;
+    if (this.ronda.actual && this.indice > 0) this.indice -= 1; // el verso cortado se vuelve a leer
+    this.ronda.terminado = true;
+  }
+
   /**
    * Devuelve { texto, progreso (0 a 1), previos, terminado }.
    * `decir(texto)` devuelve una promesa que se cumple cuando la voz termina, o null sin voz.

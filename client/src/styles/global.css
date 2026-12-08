@@ -2208,3 +2208,22 @@ main:focus {
 .admin-item--muted {
   border-style: dashed;
 }
+
+/* ---------- Panel · Videos en lengua de señas ---------- */
+.videos-admin {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+.videos-admin__video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  background: #1d1a26;
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-2);
+}

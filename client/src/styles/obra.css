@@ -414,3 +414,138 @@
 .obra--pagina .obra__tema {
   margin: 0;
 }
+
+/* ---------- Momento 2: los videos en lengua de señas del público ---------- */
+.obra__video-colectivo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* las manos y la cara enteras, aunque el video sea vertical */
+  background: #1d1a26;
+  filter: grayscale(1) contrast(1.05);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.obra--momento-videos .obra__video-colectivo {
+  opacity: 1;
+}
+.obra--momento-videos .obra__hydra {
+  opacity: 0;
+}
+
+/* ---------- Controles: sonido y (en la sala) el interruptor del muro ---------- */
+.obra__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.obra__interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: 700 0.9375rem/1.2 var(--font-text);
+  cursor: pointer;
+}
+.obra__interruptor-pista {
+  position: relative;
+  width: 2.5rem;
+  height: 1.375rem;
+  border: var(--stroke-rule) solid var(--indigo);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+.obra__interruptor-perilla {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: var(--radius-circle);
+  background: var(--indigo);
+  transition: transform 0.2s ease;
+}
+.obra__interruptor[aria-checked='true'] .obra__interruptor-pista {
+  background: var(--indigo);
+}
+.obra__interruptor[aria-checked='true'] .obra__interruptor-perilla {
+  background: var(--on-brand);
+  transform: translateX(1.125rem);
+}
+
+/* Sala sin el muro: la obra ocupa todo el ancho. */
+@media (min-width: 60rem) {
+  .obra--sala.obra--sin-muro .obra__main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .obra--sala.obra--sin-muro .obra__lienzo {
+    width: min(100%, calc(62vh * 740 / 525));
+    margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obra__video-colectivo,
+  .obra__interruptor-perilla {
+    transition: none;
+  }
+}
+
+/* ---------- Escribamos entonces: grabar un verso en lengua de señas ---------- */
+.grabador {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-hairline) solid var(--line);
+}
+.grabador__titulo {
+  margin-bottom: var(--space-2);
+}
+.grabador__texto {
+  color: var(--ink-muted);
+}
+.grabador__visor {
+  position: relative;
+  width: min(100%, 20rem);
+  margin-bottom: var(--space-3);
+}
+.grabador__vivo,
+.grabador__revision {
+  display: block;
+  width: min(100%, 20rem);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: #1d1a26;
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-3);
+}
+/* Como un espejo: es más natural para quien se graba (el archivo no se invierte). */
+.grabador__vivo {
+  transform: scaleX(-1);
+  margin-bottom: 0;
+}
+.grabador__contador {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: rgb(22 18 43 / 0.8);
+  color: #fff;
+  font-weight: 700;
+}
+.grabador__punto {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-circle);
+  background: #ff5a5a;
+}

@@ -4,11 +4,11 @@ import { api } from '../api/client.js';
 export const CONSULTA_MS = 5000;
 
 /**
- * Versos de «Escribamos entonces», al día para todas las pantallas.
- * Vercel (serverless) no mantiene conexiones abiertas, así que se consulta
- * cada 5 s, y solo mientras la pestaña está visible.
+ * Una lista de la API al día para todas las pantallas. Vercel (serverless) no
+ * mantiene conexiones abiertas, así que se consulta cada tanto, y solo mientras
+ * la pestaña está visible.
  */
-export function useVersos(intervalo = CONSULTA_MS) {
+function useListado(ruta, intervalo) {
   const [versos, setVersos] = useState([]);
   const [cargado, setCargado] = useState(false);
   const [error, setError] = useState(null);
@@ -16,7 +16,7 @@ export function useVersos(intervalo = CONSULTA_MS) {
 
   const consultar = useCallback(async () => {
     try {
-      const { data } = await api('/verses');
+      const { data } = await api(ruta);
       if (!vivo.current) return;
       setVersos(data);
       setError(null);
@@ -25,7 +25,7 @@ export function useVersos(intervalo = CONSULTA_MS) {
     } finally {
       if (vivo.current) setCargado(true);
     }
-  }, []);
+  }, [ruta]);
 
   useEffect(() => {
     vivo.current = true;
@@ -57,6 +57,15 @@ export function useVersos(intervalo = CONSULTA_MS) {
   }, []);
 
   return { versos, cargado, error, agregar };
+}
+
+/** Versos de «Escribamos entonces» (cada 5 s). */
+export const useVersos = (intervalo = CONSULTA_MS) => useListado('/verses', intervalo);
+
+/** Videos en lengua de señas aprobados (cada 30 s: cambian menos y solo los usa la obra). */
+export function useVideos(intervalo = 30_000) {
+  const { versos: videos } = useListado('/videos', intervalo);
+  return videos;
 }
 
 /** Pone la página en tema claro (las obras no tienen tema oscuro) mientras está montada. */

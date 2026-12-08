@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import '@fontsource/caveat/latin-500.css';
 import '../styles/obra.css';
-import { DURACION_LSU_S, TITULO, VERSOS, enLectura, faseDelCiclo, versoEn } from '../obra/poema.js';
-import { LectorColectivo } from '../obra/colectiva.js';
-import { useVersos } from '../obra/useVersos.js';
+import { DURACION_LSU_S, LIMITE_ESCRITA_S, TITULO, VERSOS, enLectura, faseDeLectura, faseDelCiclo, versoEn } from '../obra/poema.js';
+import { LectorColectivo, SIN_VERSOS } from '../obra/colectiva.js';
+import { ReproductorVideos } from '../obra/videosColectivos.js';
+import { useVersos, useVideos } from '../obra/useVersos.js';
 import { cargarMotor, cargarQr, cargarSonido } from '../obra/cargar.js';
 
 const TICK_MS = 250;
 export const RUTA_ESCRIBAMOS = '/escribamos-entonces';
-const TITULO_COLECTIVA = 'Poesía colectiva';
+const TITULOS = {
+  forma: TITULO,
+  escrita: 'Poesía colectiva',
+  videos: 'Poesía colectiva en lengua de señas',
+  reposo: 'Poesía colectiva',
+};
+const CLAVE_MURO = 'obra-muro-visible';
 
 const prefiereMenosMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -17,25 +24,32 @@ function leerReloj() {
   const fase = faseDelCiclo(Date.now());
   const lectura = enLectura(fase);
   const { indice, progreso } = versoEn(fase);
-  return { fase, lectura, verso: indice, progreso };
+  return { fase, faseLectura: faseDeLectura(fase), lectura, verso: indice, progreso };
 }
 
-/** Lleva el video LSU al punto de la lectura (sin distorsión) o lo deja en bucle (con distorsión). */
-function sincronizarVideo(video, { lectura, fase }) {
+/**
+ * Video de la intérprete: sincronizado con la voz durante «La forma de las cadenas»;
+ * en bucle (y distorsionado por hydra) en la poesía escrita; en pausa con los videos del público.
+ */
+function sincronizarInterprete(video, momento, faseLectura) {
   if (!video || video.readyState < 1) return;
-  if (lectura) {
+  if (momento === 'videos') {
+    if (!video.paused) video.pause();
+    return;
+  }
+  if (momento === 'forma') {
     video.loop = false;
-    const destino = Math.min(fase, DURACION_LSU_S - 0.05);
+    const destino = Math.min(Math.max(0, faseLectura), DURACION_LSU_S - 0.05);
     if (Math.abs(video.currentTime - destino) > 0.6) video.currentTime = destino;
-    if (fase < DURACION_LSU_S) {
+    if (faseLectura < DURACION_LSU_S) {
       if (video.paused) video.play()?.catch?.(() => {});
     } else if (!video.paused) {
       video.pause(); // la intérprete terminó: último cuadro hasta el final de la lectura
     }
-  } else {
-    video.loop = true;
-    if (video.paused) video.play()?.catch?.(() => {});
+    return;
   }
+  video.loop = true;
+  if (video.paused) video.play()?.catch?.(() => {});
 }
 
 /** Ícono del botón de sonido: parlante con ondas (encendido) o tachado (apagado). */
@@ -52,15 +66,26 @@ function IconoSonido({ encendido }) {
   );
 }
 
+function leerMuroVisible() {
+  try {
+    return localStorage.getItem(CLAVE_MURO) !== 'no';
+  } catch {
+    return true;
+  }
+}
+
 /**
  * «La forma de las cadenas».
  *   - "pagina" (/obra): dentro del sitio, con su encabezado.
- *   - "sala" (/sala): pantalla del museo; muro de versos y QR a la derecha.
+ *   - "sala" (/sala): pantalla del museo; el muro «Escribamos entonces» (versos y QR)
+ *     a la derecha, que se oculta o se muestra con un interruptor.
  *
- * Ciclo de 5 minutos según el reloj: los primeros 76 s, «La forma de las cadenas» (voz
- * grabada, intérprete sin distorsión y versos sincronizados); el resto, la poesía
- * colectiva de «Escribamos entonces», verso por verso (dicha con la voz del dispositivo).
- * Cada verso aparece en cursiva sobre la imagen y en imprenta debajo, con su título.
+ * Ciclo de 5 minutos según el reloj, en tres momentos:
+ *   1. "escrita": la poesía colectiva, verso por verso, dicha con la voz del dispositivo.
+ *   2. "videos": los videos en lengua de señas del público (aprobados), con música.
+ *   3. "forma": «La forma de las cadenas», los últimos 76 s (voz, intérprete y versos).
+ * Si hay videos, la poesía escrita se corta a los 150 s para dejarles lugar. Cuando
+ * terminan los dos, queda "reposo" (música y la imagen distorsionada) hasta la lectura.
  *
  * Sonido: encendido desde el inicio. Si el navegador lo bloquea hasta un gesto, empieza
  * con el primer toque o tecla de la persona en la página. Un botón chico lo apaga.
@@ -69,53 +94,99 @@ export default function Obra({ modo = 'pagina' }) {
   const sala = modo === 'sala';
 
   const [reloj, setReloj] = useState(leerReloj);
+  const [momento, setMomento] = useState('escrita');
   const [colectiva, setColectiva] = useState('');
   const [conHydra, setConHydra] = useState(false);
   // activo: suena. bloqueado: el navegador espera un gesto. apagado: la persona lo apagó.
   const [sonido, setSonido] = useState({ activo: false, bloqueado: false, apagado: false });
+  const [muroVisible, setMuroVisible] = useState(leerMuroVisible);
   const [qr, setQr] = useState(null);
   const { versos } = useVersos();
+  const videos = useVideos();
 
   const escenarioRef = useRef(null);
   const videoRef = useRef(null);
+  const videoColectivoRef = useRef(null);
   const hydraRef = useRef(null);
   const botonSonidoRef = useRef(null);
   const moduloSonidoRef = useRef(null);
   const sonidoRef = useRef(null);
   const versosRef = useRef([]);
+  const videosRef = useRef([]);
   const lectorRef = useRef(null);
+  const reproductorRef = useRef(null);
   // Deja de esperar el primer gesto (cuando la persona ya usó el botón de sonido).
   const quitarEscuchaRef = useRef(() => {});
   // Objeto compartido con el motor (lo lee en cada cuadro, sin pasar por React).
-  const estadoRef = useRef({ lectura: false, verso: -1, progreso: 0, colectiva: null });
+  const estadoRef = useRef({ lectura: false, distorsion: true, verso: -1, progreso: 0, colectiva: null });
 
   useEffect(() => {
     versosRef.current = versos.map((v) => v.text);
   }, [versos]);
 
-  // Reloj: cada 250 ms. React solo se vuelve a dibujar cuando cambia el texto visible.
+  useEffect(() => {
+    videosRef.current = videos;
+  }, [videos]);
+
+  // Reloj: cada 250 ms decide el momento. React solo se vuelve a dibujar si cambia algo visible.
   useEffect(() => {
     lectorRef.current ??= new LectorColectivo();
+    reproductorRef.current ??= videoColectivoRef.current ? new ReproductorVideos(videoColectivoRef.current) : null;
     const id = setInterval(() => {
       const r = leerReloj();
       const lector = lectorRef.current;
+      const reproductor = reproductorRef.current;
       const voz = sonidoRef.current;
+      const textos = versosRef.current;
+      const hayVideos = videosRef.current.length > 0;
+      let ahora = 'reposo';
       let texto = '';
+
       if (r.lectura) {
+        ahora = 'forma';
         lector.pausar();
+        reproductor?.pausar();
         estadoRef.current.colectiva = null;
       } else {
-        const c = lector.actualizar(Date.now(), versosRef.current, voz?.sonando ? (t) => voz.decir(t) : null);
-        estadoRef.current.colectiva = c;
-        texto = c.texto;
+        // 1. Poesía escrita (si hay videos, con tope de tiempo para dejarles lugar).
+        if (!lector.terminado && hayVideos && r.fase >= LIMITE_ESCRITA_S) {
+          lector.terminar();
+          voz?.callar?.();
+        }
+        if (!lector.terminado) {
+          const c = lector.actualizar(Date.now(), textos, voz?.sonando ? (t) => voz.decir(t) : null);
+          estadoRef.current.colectiva = c;
+          if (!c.terminado) {
+            ahora = 'escrita';
+            texto = c.texto;
+          }
+        }
+        if (ahora !== 'escrita') {
+          // Lo escrito queda en el margen.
+          estadoRef.current.colectiva = { texto: '', progreso: 1, previos: textos.slice(-4) };
+          // 2. Videos en lengua de señas.
+          if (hayVideos && reproductor?.actualizar(videosRef.current)) ahora = 'videos';
+          else if (!textos.length) texto = SIN_VERSOS;
+        }
       }
-      Object.assign(estadoRef.current, { lectura: r.lectura, verso: r.verso, progreso: r.progreso });
-      sincronizarVideo(videoRef.current, r);
-      voz?.actualizar(r);
+
+      Object.assign(estadoRef.current, {
+        lectura: r.lectura,
+        distorsion: ahora === 'escrita' || ahora === 'reposo',
+        verso: r.verso,
+        progreso: r.progreso,
+      });
+      sincronizarInterprete(videoRef.current, ahora, r.faseLectura);
+      voz?.actualizar({ lectura: r.lectura, fase: r.faseLectura });
       setReloj((prev) => (prev.lectura === r.lectura && prev.verso === r.verso ? prev : r));
+      setMomento(ahora);
       setColectiva(texto);
     }, TICK_MS);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      reproductorRef.current?.destruir();
+      reproductorRef.current = null;
+    };
   }, []);
 
   // Capas generativas (hydra + p5): se cargan aparte. Con "reducir movimiento", quietas.
@@ -224,22 +295,52 @@ export default function Obra({ modo = 'pagina' }) {
     }
   }
 
-  const titulo = reloj.lectura ? TITULO : TITULO_COLECTIVA;
-  const versoVisible = reloj.lectura ? (reloj.verso >= 0 ? VERSOS[reloj.verso].texto : '') : colectiva;
-  const clase = `obra obra--${modo}${reloj.lectura ? ' obra--lectura' : ''}${conHydra ? ' obra--hydra' : ''}`;
+  function alternarMuro() {
+    const visible = !muroVisible;
+    setMuroVisible(visible);
+    try {
+      localStorage.setItem(CLAVE_MURO, visible ? 'si' : 'no');
+    } catch {
+      // Sin almacenamiento local: vale solo hasta recargar.
+    }
+  }
 
-  const botonSonido = (
-    <button
-      ref={botonSonidoRef}
-      type="button"
-      className="obra__sonido"
-      aria-pressed={sonido.activo}
-      onClick={alternarSonido}
-      title={sonido.activo ? 'Apagar el sonido' : 'Encender el sonido'}
-    >
-      <IconoSonido encendido={sonido.activo} />
-      <span className="visually-hidden">Sonido</span>
-    </button>
+  const titulo = TITULOS[reloj.lectura ? 'forma' : momento];
+  const versoVisible = reloj.lectura ? (reloj.verso >= 0 ? VERSOS[reloj.verso].texto : '') : colectiva;
+  const conMuro = sala && muroVisible;
+  const clase = [
+    'obra',
+    `obra--${modo}`,
+    `obra--momento-${reloj.lectura ? 'forma' : momento}`,
+    reloj.lectura && 'obra--lectura',
+    conHydra && 'obra--hydra',
+    sala && !muroVisible && 'obra--sin-muro',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const controles = (
+    <div className="obra__controles">
+      {sala && (
+        <button type="button" role="switch" aria-checked={muroVisible} className="obra__interruptor" onClick={alternarMuro}>
+          <span className="obra__interruptor-pista" aria-hidden="true">
+            <span className="obra__interruptor-perilla" />
+          </span>
+          Escribamos entonces
+        </button>
+      )}
+      <button
+        ref={botonSonidoRef}
+        type="button"
+        className="obra__sonido"
+        aria-pressed={sonido.activo}
+        onClick={alternarSonido}
+        title={sonido.activo ? 'Apagar el sonido' : 'Encender el sonido'}
+      >
+        <IconoSonido encendido={sonido.activo} />
+        <span className="visually-hidden">Sonido</span>
+      </button>
+    </div>
   );
 
   const pieza = (
@@ -261,7 +362,7 @@ export default function Obra({ modo = 'pagina' }) {
             </h1>
           )}
         </div>
-        {botonSonido}
+        {controles}
       </div>
 
       <figure className="obra__escenario">
@@ -279,6 +380,8 @@ export default function Obra({ modo = 'pagina' }) {
               aria-label="Intérprete en Lengua de Señas Uruguaya"
             />
             <canvas ref={hydraRef} className="obra__hydra" aria-hidden="true" />
+            {/* Los versos en lengua de señas del público (momento 2). */}
+            <video ref={videoColectivoRef} className="obra__video-colectivo" muted playsInline preload="none" aria-label="Poesía colectiva en lengua de señas" />
             <span className="obra__marco" aria-hidden="true" />
           </div>
           <div ref={escenarioRef} className="obra__p5" aria-hidden="true" />
@@ -306,28 +409,30 @@ export default function Obra({ modo = 'pagina' }) {
     <div className={clase}>
       <main id="contenido" className="obra__main">
         {pieza}
-        <aside className="obra__muro" aria-labelledby="muro-titulo">
-          <h2 id="muro-titulo" className="obra__muro-titulo">
-            Escribamos entonces
-          </h2>
-          <p className="obra__muro-bajada">Poesía colectiva</p>
-          <ol className="obra__muro-versos">
-            {versos.map((v) => (
-              <li key={v.id}>{v.text}</li>
-            ))}
-          </ol>
-          <div className="obra__qr">
-            {qr && <img src={qr} alt="Código QR hacia Escribamos entonces" width="160" height="160" />}
-            <p>
-              Escaneá y sumá tu verso
-              <br />
-              <span className="obra__qr-url">
-                {window.location.host}
-                {RUTA_ESCRIBAMOS}
-              </span>
-            </p>
-          </div>
-        </aside>
+        {conMuro && (
+          <aside className="obra__muro" aria-labelledby="muro-titulo">
+            <h2 id="muro-titulo" className="obra__muro-titulo">
+              Escribamos entonces
+            </h2>
+            <p className="obra__muro-bajada">Poesía colectiva</p>
+            <ol className="obra__muro-versos">
+              {versos.map((v) => (
+                <li key={v.id}>{v.text}</li>
+              ))}
+            </ol>
+            <div className="obra__qr">
+              {qr && <img src={qr} alt="Código QR hacia Escribamos entonces" width="160" height="160" />}
+              <p>
+                Escaneá y sumá tu verso
+                <br />
+                <span className="obra__qr-url">
+                  {window.location.host}
+                  {RUTA_ESCRIBAMOS}
+                </span>
+              </p>
+            </div>
+          </aside>
+        )}
       </main>
     </div>
   );

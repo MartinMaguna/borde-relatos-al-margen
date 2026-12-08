@@ -3,11 +3,12 @@ import { api, ApiError } from '../api/client.js';
 import { useAnnounce } from '../a11y/Announcer.jsx';
 import { useDocumentTitle } from '../a11y/hooks.js';
 import Honeypot from '../components/forms/Honeypot.jsx';
+import GrabadorVideo from '../components/GrabadorVideo.jsx';
 import { useTemaClaro, useVersos } from '../obra/useVersos.js';
 import '../styles/obra.css';
 
 export const VERSO_MIN = 3;
-export const VERSO_MAX = 240;
+export const VERSO_MAX = 140;
 // Lo mismo que rechaza el servidor; acá solo para avisar antes de enviar.
 const ENLACE = /https?:\/\/|\bwww\s*\.|@\s*[\p{L}\d_]|\b[a-z0-9-]{2,}\s*\.\s*(com|net|org|uy|ar|io|me|ly|gl|co)\b/iu;
 
@@ -44,7 +45,7 @@ export default function EscribamosPage() {
     if (error) setError(null);
     const quedan = VERSO_MAX - valor.length;
     if (quedan === 20) announce('Quedan 20 caracteres.');
-    if (quedan === 0) announce('Llegaste al máximo de 240 caracteres.');
+    if (quedan === 0) announce(`Llegaste al máximo de ${VERSO_MAX} caracteres.`);
   }
 
   function mostrarError(mensaje) {
@@ -124,6 +125,8 @@ export default function EscribamosPage() {
               {enviando ? 'Enviando…' : 'Enviar verso'}
             </button>
           </form>
+
+          <GrabadorVideo />
         </div>
 
         <section className="escribamos__poema" aria-labelledby="poema-titulo">

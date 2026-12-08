@@ -9,7 +9,7 @@
  * Sin destellos: los cambios de luz son lentos y de bajo contraste (WCAG 2.3.1).
  *
  * `estado` es un objeto mutable que la página actualiza cada 250 ms:
- *   { lectura, verso, progreso, colectiva: { texto, progreso, previos } }
+ *   { lectura, distorsion, verso, progreso, colectiva: { texto, progreso, previos } }
  */
 import { VERSOS } from './poema.js';
 import { aBraille } from './braille.js';
@@ -260,7 +260,8 @@ export async function iniciarMotor({ escenario, video, lienzoHydra, estado }) {
     hydra.quitar = () => window.removeEventListener('resize', ajustar);
     // Durante la lectura el video va limpio: hydra no se actualiza.
     capas.hydraTick = (ms) => {
-      if (!estado.lectura) hydra.tick(ms);
+      // Solo con el video de la intérprete distorsionado (no en la lectura ni con los videos del público).
+      if (estado.distorsion) hydra.tick(ms);
     };
   } catch (err) {
     console.warn('La capa hydra no pudo arrancar (WebGL):', err);

@@ -12,7 +12,7 @@ import { sendOk } from '../utils/respond.js';
 import { tieneEnlacesOCuentas, tieneInsultos, unaLinea } from '../utils/versos.js';
 
 export const VERSO_MIN = 3;
-export const VERSO_MAX = 240;
+export const VERSO_MAX = 140;
 /** Cuántos versos se muestran (los más recientes): el muro y la página no necesitan más. */
 const VISIBLES = 200;
 const COOKIE = 'conexion_versos';
@@ -41,7 +41,7 @@ const publicVerse = (v) => ({ id: v.id, text: v.text, createdAt: v.createdAt });
  * persona). En la sala todos comparten la red del museo, así que limitar solo
  * por IP frenaría a todo el público a la vez.
  */
-function connectionId(req, res, next) {
+export function connectionId(req, res, next) {
   let id = req.cookies?.[COOKIE];
   if (!id || !/^[\w-]{36}$/.test(id)) {
     id = randomUUID();
@@ -49,7 +49,7 @@ function connectionId(req, res, next) {
       httpOnly: true,
       secure: env.isProduction || req.secure,
       sameSite: 'lax',
-      path: '/api/verses',
+      path: '/api', // la misma conexión para versos y videos
       maxAge: 365 * 24 * 60 * 60 * 1000,
     });
   }
@@ -57,10 +57,12 @@ function connectionId(req, res, next) {
   next();
 }
 
-function limiter({ windowMs, limit, prefix, key, message }) {
+export function limiter({ windowMs, limit, prefix, key, message, skipFailedRequests = false }) {
   return rateLimit({
     windowMs,
     limit,
+    // Con skipFailedRequests, un envío rechazado (pesado, inválido) no hace esperar.
+    skipFailedRequests,
     keyGenerator: key,
     ...rateLimitStore(prefix),
     standardHeaders: 'draft-8',

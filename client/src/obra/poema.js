@@ -3,8 +3,11 @@
  *
  * La obra no tiene servidor de tiempo: cada pantalla mira su propio reloj.
  * El ciclo dura 5 minutos y arranca en los minutos múltiplos de 5 de la hora
- * local (18:00:00, 18:05:00…). Los primeros 76 s se lee «La forma de las cadenas»;
- * el resto del ciclo se lee la poesía colectiva de «Escribamos entonces».
+ * local (18:00:00, 18:05:00…), en tres momentos:
+ *   1. la poesía colectiva escrita, leída por la voz del dispositivo;
+ *   2. los videos en lengua de señas que envía el público, con música;
+ *   3. «La forma de las cadenas»: los últimos 76 s del ciclo (voz, versos e intérprete).
+ * Los momentos 1 y 2 comparten el tiempo antes de la lectura (ver components/Obra.jsx).
  */
 
 export const TITULO = 'La forma de las cadenas';
@@ -12,6 +15,10 @@ export const CICLO_S = 300;
 export const DURACION_VOZ_S = 76;
 /** El video de la intérprete (LSU) dura menos que la voz: al terminar, queda en su último cuadro. */
 export const DURACION_LSU_S = 48;
+/** «La forma de las cadenas» cierra el ciclo: empieza 76 s antes del final. */
+export const INICIO_FORMA_S = CICLO_S - DURACION_VOZ_S;
+/** Si hay videos, la lectura de la poesía escrita se corta acá para dejarles tiempo. */
+export const LIMITE_ESCRITA_S = 150;
 
 /**
  * Inicio de cada verso en la grabación (segundos). Medido sobre voz.m4a: son los
@@ -44,14 +51,16 @@ export const VERSOS = [
   { t: 72.4, texto: 'de ser padres de un niño que no aprenda a escribir.' },
 ];
 
-
 /** Segundos transcurridos del ciclo actual, según la hora local del dispositivo. */
 export function faseDelCiclo(ms = Date.now()) {
   const local = ms / 1000 - new Date(ms).getTimezoneOffset() * 60;
   return ((local % CICLO_S) + CICLO_S) % CICLO_S;
 }
 
-export const enLectura = (fase) => fase < DURACION_VOZ_S;
+export const enLectura = (fase) => fase >= INICIO_FORMA_S;
+
+/** Segundos transcurridos de la grabación de «La forma de las cadenas» (negativo antes de empezar). */
+export const faseDeLectura = (fase) => fase - INICIO_FORMA_S;
 
 /**
  * Verso que suena en ese momento de la lectura: { indice, progreso } (progreso de 0 a 1,
@@ -59,17 +68,19 @@ export const enLectura = (fase) => fase < DURACION_VOZ_S;
  */
 export function versoEn(fase) {
   if (!enLectura(fase)) return { indice: -1, progreso: 0 };
+  const t = faseDeLectura(fase);
   let indice = -1;
-  for (let i = 0; i < VERSOS.length && VERSOS[i].t <= fase; i++) indice = i;
+  for (let i = 0; i < VERSOS.length && VERSOS[i].t <= t; i++) indice = i;
   if (indice < 0) return { indice, progreso: 0 };
   const inicio = VERSOS[indice].t;
   const fin = VERSOS[indice + 1]?.t ?? Math.min(inicio + 4, DURACION_VOZ_S);
-  return { indice, progreso: Math.min(1, (fase - inicio) / (fin - inicio)) };
+  return { indice, progreso: Math.min(1, (t - inicio) / (fin - inicio)) };
 }
 
-/** Fecha de la próxima lectura (si hay una en curso, la siguiente). */
+/** Fecha de la próxima lectura de «La forma de las cadenas» (si hay una en curso, la siguiente). */
 export function proximaLectura(ms = Date.now()) {
-  return new Date(ms + (CICLO_S - faseDelCiclo(ms)) * 1000);
+  const falta = (INICIO_FORMA_S - faseDelCiclo(ms) + CICLO_S) % CICLO_S || CICLO_S;
+  return new Date(ms + falta * 1000);
 }
 
 /** "18:03" */

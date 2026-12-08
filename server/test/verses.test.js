@@ -33,14 +33,14 @@ test('Escribamos entonces: un verso se publica sin firma y aparece para todos, e
   );
 });
 
-test('largo: de 3 a 240 caracteres', async () => {
+test('largo: de 3 a 140 caracteres', async () => {
   const agent = request.agent(app);
   const short = await send(agent, ' ab ');
   assert.equal(short.status, 400);
   assert.equal(short.body.error.details[0].field, 'text');
   assert.match(short.body.error.details[0].message, /al menos 3/);
-  assert.equal((await send(agent, 'x'.repeat(241))).status, 400);
-  assert.equal((await send(agent, 'a'.repeat(240))).status, 201);
+  assert.equal((await send(agent, 'x'.repeat(141))).status, 400);
+  assert.equal((await send(agent, 'a'.repeat(140))).status, 201);
 });
 
 test('sin enlaces, correos ni cuentas', async () => {

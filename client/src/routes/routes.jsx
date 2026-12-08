@@ -16,6 +16,7 @@ import ApplicationsAdminPage from '../pages/panel/ApplicationsAdminPage.jsx';
 import MessagesAdminPage from '../pages/panel/MessagesAdminPage.jsx';
 import SupportersAdminPage from '../pages/panel/SupportersAdminPage.jsx';
 import VersesAdminPage from '../pages/panel/VersesAdminPage.jsx';
+import VideosAdminPage from '../pages/panel/VideosAdminPage.jsx';
 import ObraPage from '../pages/ObraPage.jsx';
 import SalaPage from '../pages/SalaPage.jsx';
 import EscribamosPage from '../pages/EscribamosPage.jsx';
@@ -25,6 +26,7 @@ import { aboutLoader, categoryLoader, homeLoader, notFoundLoader, obraLoader, po
 import {
   adminMessagesLoader,
   adminVersesLoader,
+  adminVideosLoader,
   adminSupportersLoader,
   adminPostsLoader,
   applicationsLoader,
@@ -74,6 +76,7 @@ export const routes = [
               { path: 'acerca', loader: editAboutLoader, element: <AboutEditPage /> },
               { path: 'textos', loader: siteTextsLoader, element: <SiteTextsPage /> },
               { path: 'versos', loader: adminVersesLoader, element: <VersesAdminPage /> },
+              { path: 'videos', loader: adminVideosLoader, element: <VideosAdminPage /> },
             ],
           },
         ],

@@ -82,6 +82,12 @@ export async function editAboutLoader({ request }) {
 }
 
 /** Moderación de «Escribamos entonces». */
+/** Moderación de los videos en lengua de señas. */
+export async function adminVideosLoader({ request }) {
+  const { data: videos, meta } = await adminLoad('/admin/videos', request);
+  return { videos, meta };
+}
+
 export async function adminVersesLoader({ request }) {
   const { data: verses } = await adminLoad('/admin/verses', request);
   return { verses };

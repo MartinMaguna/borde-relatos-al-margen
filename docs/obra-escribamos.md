@@ -8,17 +8,26 @@ para la presentación del Laboratorio *Cuerpo, relato y poesía*
 - Pantalla de la sala: <https://relatosalmargen.org/sala> (la dirección anterior, `/obra?sala=1`, lleva ahí)
 
 ### Cómo funciona hoy (ajustes posteriores al prompt)
-- Ciclo de **5 minutos** según el reloj del dispositivo (18:00, 18:05…):
-  - los primeros 76 s se lee **«La forma de las cadenas»**: voz grabada, intérprete sin distorsión y versos sincronizados;
-  - después se escribe y se lee la **poesía colectiva** de «Escribamos entonces», completa y una sola vez por ciclo: un verso por vez, dicho con la voz en español del dispositivo. Al terminar queda escrita (con música) hasta el próximo ciclo. Si es tan larga que no entra en un ciclo, el siguiente sigue desde donde quedó.
-- **Voz de la poesía colectiva:** se elige la más natural del dispositivo (primero las voces neuronales «Natural»; en Edge, gratis, Valentina o Mateo de Uruguay). Para la sala conviene usar **Edge**.
-- Cada verso aparece en cursiva sobre la imagen y en imprenta debajo, con el título de lo que se lee («La forma de las cadenas» o «Poesía colectiva»).
-- **Sonido encendido desde el inicio.** Si el navegador lo bloquea hasta un gesto, empieza con el primer toque o tecla en la página. Un botón chico (ícono de parlante) lo apaga y lo vuelve a encender. No hay control de volumen ni de pausa.
-- Los tiempos de cada verso se midieron sobre la grabación (pausas de la voz).
-- Quien tenga activado «reducir movimiento» en su sistema ve las capas quietas, actualizadas con cada verso.
+- **Ciclo de 5 minutos** según el reloj del dispositivo (18:00, 18:05…), en tres momentos:
+  1. **Poesía colectiva escrita**: los versos de «Escribamos entonces», completos y en orden, dichos con la voz más natural del dispositivo (en Edge, Valentina o Mateo de Uruguay).
+  2. **Poesía colectiva en lengua de señas**: los videos del público aprobados, uno detrás de otro, con música.
+  3. **«La forma de las cadenas»**: los últimos 76 s del ciclo (desde 18:03:44, 18:08:44…), con voz, intérprete sin distorsión y versos sincronizados.
+  - Si hay videos, la poesía escrita se corta a los 2:30 para dejarles tiempo; lo que no se llegó a leer o a ver sigue en el ciclo siguiente.
+- Cada verso aparece en cursiva sobre la imagen y en imprenta debajo, con el título de lo que se está viendo.
+- **Sonido encendido desde el inicio.** Si el navegador lo bloquea, empieza con el primer toque o tecla. Un botón chico lo apaga.
+- **Sala**: un interruptor «Escribamos entonces» oculta o muestra la columna del muro (versos y QR). Se recuerda en esa computadora.
+- **Versos**: de 3 a 140 caracteres.
 
-- Escribamos entonces: <https://relatosalmargen.org/escribamos-entonces>
-- Moderación: <https://relatosalmargen.org/panel/versos> (con la sesión del panel)
+### Videos en lengua de señas
+- Desde «Escribamos entonces», con la cámara del celular: hasta 10 segundos, sin sonido, en calidad baja (480 × 640, 24 cuadros por segundo): entre 200 y 700 KB por video.
+- **Moderación previa**: ningún video se ve hasta que se aprueba en **Panel → Videos**. Ahí se aprueba, se oculta o se elimina (eliminar libera espacio).
+- Límites, para cuidar el sitio y la base (plan gratuito de Atlas, 512 MB):
+  - 3 MB por video como máximo;
+  - un video por minuto por persona y 15 cada 10 minutos por red;
+  - hasta 60 videos esperando revisión;
+  - 200 MB en total para videos.
+  - Al llegar a un tope, la página avisa «Por ahora no estamos recibiendo más videos».
+- La obra trae la lista de videos aprobados cada 30 s, y cada archivo queda en caché una hora.
 
 ---
 
