@@ -45,17 +45,18 @@ describe('reloj de la obra', () => {
   // Hora local (los ciclos arrancan en minutos múltiplos de 5).
   const a = (h, m, s) => new Date(2026, 11, 10, h, m, s).getTime();
 
-  test('ciclo de 5 minutos: «La forma de las cadenas» son los últimos 76 s', () => {
+  test('ciclo de 5 minutos: «La forma de las cadenas» cierra el ciclo y dura lo que el video de la intérprete', () => {
     expect(faseDelCiclo(a(18, 0, 0))).toBeCloseTo(0);
-    expect(INICIO_FORMA_S).toBe(224);
+    expect(INICIO_FORMA_S).toBe(173);
     expect(enLectura(faseDelCiclo(a(18, 1, 15)))).toBe(false);
-    expect(enLectura(faseDelCiclo(a(18, 3, 44)))).toBe(true);
+    expect(enLectura(faseDelCiclo(a(18, 2, 52)))).toBe(false);
+    expect(enLectura(faseDelCiclo(a(18, 2, 53)))).toBe(true);
     expect(enLectura(faseDelCiclo(a(18, 4, 59)))).toBe(true);
     expect(enLectura(faseDelCiclo(a(18, 5, 0)))).toBe(false);
     expect(faseDelCiclo(a(18, 5, 30))).toBeCloseTo(30);
     expect(CICLO_S).toBe(300);
-    expect(proximaLectura(a(18, 1, 0)).getTime()).toBe(a(18, 3, 44));
-    expect(proximaLectura(a(18, 4, 0)).getTime()).toBe(a(18, 8, 44));
+    expect(proximaLectura(a(18, 1, 0)).getTime()).toBe(a(18, 2, 53));
+    expect(proximaLectura(a(18, 4, 0)).getTime()).toBe(a(18, 7, 53));
   });
 
   test('versos sincronizados con la voz', () => {

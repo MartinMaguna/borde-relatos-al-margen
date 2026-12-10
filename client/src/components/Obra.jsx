@@ -76,8 +76,9 @@ function IconoSonido({ encendido }) {
  * Ciclo de 5 minutos según el reloj, en tres momentos:
  *   1. "escrita": la poesía colectiva, verso por verso, dicha con la voz del dispositivo.
  *   2. "videos": los videos en lengua de señas del público (aprobados), con música.
- *   3. "forma": «La forma de las cadenas», los últimos 76 s (voz, intérprete y versos).
- * Si hay videos, la poesía escrita se corta a los 150 s para dejarles lugar. Cuando
+ *   3. "forma": «La forma de las cadenas», el final del ciclo: lo que dura el video de la
+ *      intérprete (la voz y los versos, en sus primeros 76 s).
+ * Si hay videos, la poesía escrita se corta a los 100 s para dejarles lugar. Cuando
  * terminan los dos, queda "reposo" (música y la imagen distorsionada) hasta la lectura.
  *
  * Sonido: encendido desde el inicio. Si el navegador lo bloquea hasta un gesto, empieza

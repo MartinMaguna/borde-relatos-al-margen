@@ -6,7 +6,7 @@ import { DURACION_VOZ_S } from './poema.js';
  * «Sonido» lo apaga y lo vuelve a encender.
  *
  * - Música: las cuatro pistas en secuencia, en bucle. Suena siempre.
- * - «La forma de las cadenas»: la voz grabada, en los primeros 76 s de cada ciclo,
+ * - «La forma de las cadenas»: la voz grabada, en los primeros 76 s de ese momento,
  *   sincronizada con el reloj (igual que los versos en pantalla).
  * - Poesía colectiva: el resto del ciclo, cada verso de «Escribamos entonces» se
  *   dice con la voz en español del dispositivo (síntesis de voz del navegador).

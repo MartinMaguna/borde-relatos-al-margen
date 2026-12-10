@@ -12,8 +12,8 @@ para la presentación del Laboratorio *Cuerpo, relato y poesía*
 - **Ciclo de 5 minutos** según el reloj del dispositivo (18:00, 18:05…), en tres momentos:
   1. **Poesía colectiva escrita**: los versos de «Escribamos entonces», completos y en orden, dichos con la voz más natural del dispositivo (en Edge, Valentina o Mateo de Uruguay).
   2. **Poesía colectiva en lengua de señas**: los videos del público aprobados, uno detrás de otro, con música.
-  3. **«La forma de las cadenas»**: los últimos 76 s del ciclo (desde 18:03:44, 18:08:44…), con voz, intérprete sin distorsión y versos sincronizados.
-  - Si hay videos, la poesía escrita se corta a los 2:30 para dejarles tiempo; lo que no se llegó a leer o a ver sigue en el ciclo siguiente.
+  3. **«La forma de las cadenas»**: los últimos 127 s del ciclo (desde 18:02:53, 18:07:53…). La intérprete en LSU (video «Mi bandera Maxi», 126 s) se ve completa y sin distorsión; la voz y los versos van en los primeros 76 s, y después sigue la intérprete con música.
+  - Si hay videos, la poesía escrita se corta a los 1:40 para dejarles tiempo; lo que no se llegó a leer o a ver sigue en el ciclo siguiente.
 - Cada verso aparece en cursiva sobre la imagen y en imprenta debajo, con el título de lo que se está viendo.
 - **Sonido encendido desde el inicio.** Si el navegador lo bloquea, empieza con el primer toque o tecla. Un botón chico lo apaga.
 - **Sincronía**: en la pantalla con sonido, el texto (cursiva e imprenta) sigue a la grabación que se escucha, no al reloj. Cada verso tiene su inicio y su fin medidos sobre la voz (ventanas de 20 ms); la imprenta aparece 0,15 s antes, como un subtítulo, y la cursiva se completa cuando el verso termina de decirse.
@@ -182,7 +182,7 @@ Para cambiar una pista, reemplazá el archivo con el mismo nombre.
 En `client/src/obra/poema.js`:
 - `CICLO_S` (300);
 - `DURACION_VOZ_S` (76);
-- `DURACION_LSU_S` (48);
+- `DURACION_LSU_S` (126,1: el video de la intérprete; el momento de «La forma de las cadenas» dura eso);
 - el inicio de cada verso.
 
 ---
