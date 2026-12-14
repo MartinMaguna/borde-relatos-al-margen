@@ -138,19 +138,30 @@
 
 .obra__video {
   filter: grayscale(1) contrast(1.05);
+  transition: opacity 1.2s ease;
 }
 
-/* Sin WebGL (sin hydra), la distorsión es un filtro suave. */
-.obra:not(.obra--hydra):not(.obra--lectura) .obra__video {
-  filter: grayscale(1) contrast(1.35) blur(1.5px);
-}
-
+/*
+ * Qué se ve en el marco en cada momento:
+ *   lsu        la intérprete, limpia;
+ *   forma      (y los silencios entre momentos) la textura generativa de hydra: la intérprete no se ve;
+ *   videos     los videos del público;
+ *   escrita    la intérprete distorsionada por hydra; también en reposo.
+ */
 .obra__hydra {
   opacity: 0;
   transition: opacity 1.2s ease;
 }
-.obra--hydra:not(.obra--lectura) .obra__hydra {
+.obra--hydra:is(.obra--momento-forma, .obra--momento-pausa, .obra--momento-transicion, .obra--momento-escrita, .obra--momento-reposo) .obra__hydra {
   opacity: 1;
+}
+/* La intérprete no aparece mientras suena la voz (tampoco sin hydra). */
+:is(.obra--momento-forma, .obra--momento-pausa, .obra--momento-transicion, .obra--momento-videos) .obra__video {
+  opacity: 0;
+}
+/* Sin WebGL (sin hydra), la distorsión de la intérprete es un filtro suave. */
+.obra:not(.obra--hydra):is(.obra--momento-escrita, .obra--momento-reposo) .obra__video {
+  filter: grayscale(1) contrast(1.35) blur(1.5px);
 }
 
 /* Rectángulo interior fino, como en la foto de la invitación. */
@@ -446,7 +457,7 @@
   margin: 0;
 }
 
-/* ---------- Momento 2: los videos en lengua de señas del público ---------- */
+/* ---------- Momento 3: los videos en lengua de señas del público ---------- */
 .obra__video-colectivo {
   position: absolute;
   inset: 0;
@@ -460,9 +471,6 @@
 }
 .obra--momento-videos .obra__video-colectivo {
   opacity: 1;
-}
-.obra--momento-videos .obra__hydra {
-  opacity: 0;
 }
 
 /* ---------- Controles: el botón de sonido ---------- */

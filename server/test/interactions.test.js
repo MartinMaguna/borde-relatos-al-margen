@@ -228,6 +228,34 @@ describe('Formulario de postulación configurable', () => {
     assert.match(row, /"Ana","ana@ejemplo.com","Cordón",""$/);
   });
 
+  test('cada sección puede tener su video en lengua de señas (YouTube), guardado en forma canónica', async () => {
+    const conVideo = {
+      ...form,
+      items: [
+        form.items[0],
+        { key: 's-1', type: 'section', label: 'Contacto', signVideoUrl: 'https://youtu.be/dQw4w9WgXcQ' },
+        { ...form.items[2], signVideoUrl: 'https://youtu.be/dQw4w9WgXcQ' }, // en una pregunta no se guarda
+        ...form.items.slice(3),
+      ],
+    };
+    const c = await call({ applicationForm: conVideo });
+    const pub = (await request(app).get(`/api/posts/convocatorias/${c.slug}`)).body.data;
+    assert.equal(pub.applicationForm.items[1].signVideoUrl, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    assert.equal(pub.applicationForm.items[2].signVideoUrl, undefined);
+
+    const malo = await agent.post('/api/admin/posts').send(
+      postData({
+        title: 'Con video malo',
+        category: 'convocatorias',
+        deadline: '2999-01-01',
+        acceptsApplications: true,
+        applicationForm: { ...form, items: [form.items[0], { key: 's-1', type: 'section', label: 'Contacto', signVideoUrl: 'https://vimeo.com/1' }, ...form.items.slice(2)] },
+      }),
+    );
+    assert.equal(malo.status, 400);
+    assert.ok(malo.body.error.details.some((d) => d.field === 'applicationForm.items.1.signVideoUrl'));
+  });
+
   test('no se puede guardar sin nombre o contacto, con elementos repetidos ni listas sin opciones', async () => {
     const res = await agent.post('/api/admin/posts').send(
       postData({

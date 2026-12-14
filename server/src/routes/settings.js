@@ -38,11 +38,16 @@ const settingsInput = z.object({
     .array(z.enum(CATEGORIES))
     .refine((order) => order.length === CATEGORIES.length && new Set(order).size === CATEGORIES.length, 'El orden tiene que incluir cada sección una vez')
     .default([...CATEGORIES]),
-  // Secciones deshabilitadas (no aparecen en el menú ni en la portada). Al menos una queda visible.
+  // Secciones fuera del menú. Al menos una queda en el menú.
   hiddenSections: z
     .array(z.enum(CATEGORIES))
     .refine((hidden) => new Set(hidden).size === hidden.length, 'Cada sección se indica una vez')
-    .refine((hidden) => hidden.length < CATEGORIES.length, 'Dejá al menos una sección habilitada')
+    .refine((hidden) => hidden.length < CATEGORIES.length, 'Dejá al menos una sección en el menú')
+    .default([]),
+  // Secciones fuera de la portada (por ejemplo, mientras no tienen publicaciones).
+  homeHiddenSections: z
+    .array(z.enum(CATEGORIES))
+    .refine((hidden) => new Set(hidden).size === hidden.length, 'Cada sección se indica una vez')
     .default([]),
 });
 
@@ -65,6 +70,7 @@ adminSettingsRouter.get('/', async (_req, res) => {
     youtubeUrl: doc.youtubeUrl ?? '',
     sectionOrder: current.sectionOrder,
     hiddenSections: current.hiddenSections,
+    homeHiddenSections: current.homeHiddenSections,
     defaults: DEFAULT_SETTINGS,
   });
 });

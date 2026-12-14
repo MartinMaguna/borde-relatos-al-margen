@@ -1,29 +1,31 @@
 /**
  * «La forma de las cadenas»: texto, tiempos de la voz y reloj de la obra.
  *
- * La obra no tiene servidor de tiempo: cada pantalla mira su propio reloj.
- * El ciclo dura 5 minutos y arranca en los minutos múltiplos de 5 de la hora
- * local (18:00:00, 18:05:00…), en tres momentos:
- *   1. la poesía colectiva escrita, leída por la voz del dispositivo;
- *   2. los videos en lengua de señas que envía el público, con música;
- *   3. «La forma de las cadenas»: el final del ciclo, lo que dura el video de la intérprete
- *      (la voz y los versos, en sus primeros 76 s).
- * Los momentos 1 y 2 comparten el tiempo antes de la lectura (ver components/Obra.jsx).
+ * La obra no tiene servidor de tiempo: cada pantalla mira su propio reloj (por eso la
+ * sala y el monitor coinciden). El ciclo dura 5 minutos y arranca en los minutos
+ * múltiplos de 5 de la hora local (18:00:00, 18:05:00…), en cuatro momentos:
+ *   1. "lsu"     (0:00 – 2:07) el poema en lengua de señas: la intérprete, con música;
+ *   2. "forma"   (2:08 – 3:24) «La forma de las cadenas»: la voz, los versos en pantalla
+ *                y música (sin la intérprete);
+ *   3. "videos"  (desde 3:26) los videos en lengua de señas del público, con música;
+ *   4. "escrita" (después)    los versos escritos del público, leídos por la voz del
+ *                dispositivo, con música.
+ * Los momentos 3 y 4 comparten el final del ciclo (ver components/Obra.jsx).
  */
 
 export const TITULO = 'La forma de las cadenas';
 export const CICLO_S = 300;
-export const DURACION_VOZ_S = 76;
-/**
- * El video de la intérprete en LSU (lsu.mp4, «Mi bandera Maxi») dura 126 s: más que la voz.
- * La voz y los versos van en sus primeros 76 s; la intérprete sigue hasta el final, con música.
- */
+/** El video de la intérprete en LSU (lsu.mp4, «Mi bandera Maxi»). */
 export const DURACION_LSU_S = 126.1;
-/** «La forma de las cadenas» dura lo que el video de la intérprete y cierra el ciclo. */
-export const DURACION_FORMA_S = Math.ceil(Math.max(DURACION_VOZ_S, DURACION_LSU_S));
-export const INICIO_FORMA_S = CICLO_S - DURACION_FORMA_S;
-/** Si hay videos del público, la lectura de la poesía escrita se corta acá para dejarles tiempo. */
-export const LIMITE_ESCRITA_S = 100;
+export const FIN_LSU_S = Math.ceil(DURACION_LSU_S);
+/** La voz de «La forma de las cadenas», después de un segundo de silencio. */
+export const DURACION_VOZ_S = 76;
+export const INICIO_FORMA_S = FIN_LSU_S + 1;
+export const FIN_FORMA_S = INICIO_FORMA_S + DURACION_VOZ_S;
+/** La poesía colectiva (videos y versos escritos), dos segundos después de la voz. */
+export const INICIO_COLECTIVA_S = FIN_FORMA_S + 2;
+/** Si hay versos escritos, los videos del público se cortan acá para dejarles tiempo. */
+export const LIMITE_VIDEOS_S = 250;
 
 /**
  * Cada verso en la grabación: `t`, cuándo empieza a decirse, y `fin`, cuándo termina
@@ -66,7 +68,14 @@ export function faseDelCiclo(ms = Date.now()) {
   return ((local % CICLO_S) + CICLO_S) % CICLO_S;
 }
 
-export const enLectura = (fase) => fase >= INICIO_FORMA_S;
+/** Momento 1: la intérprete en lengua de señas. */
+export const enLsu = (fase) => fase < FIN_LSU_S;
+
+/** Momento 2: la voz de «La forma de las cadenas». */
+export const enLectura = (fase) => fase >= INICIO_FORMA_S && fase < FIN_FORMA_S;
+
+/** Momentos 3 y 4: la poesía colectiva. */
+export const enColectiva = (fase) => fase >= INICIO_COLECTIVA_S;
 
 /** Segundos transcurridos de la grabación de «La forma de las cadenas» (negativo antes de empezar). */
 export const faseDeLectura = (fase) => fase - INICIO_FORMA_S;

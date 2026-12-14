@@ -53,7 +53,7 @@ export default function ContactPage() {
     <div className="article">
       <h1 tabIndex={-1}>Contacto</h1>
       <p className="lead">
-        ¿Querés proponer un texto, sumarte a un taller o contarnos algo?
+        ¿Querés proponer un texto, sumarte al Laboratorio o contarnos algo?
       </p>
 
       {done ? (

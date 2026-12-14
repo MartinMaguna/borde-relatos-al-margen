@@ -14,6 +14,7 @@ export const DEFAULT_SITE_SETTINGS = {
   social: { instagram: '', youtube: '' },
   sectionOrder: CATEGORIES.map((c) => c.slug),
   hiddenSections: [],
+  homeHiddenSections: [],
 };
 
 export async function siteLoader({ request }) {
@@ -37,11 +38,16 @@ export function orderedCategories(order) {
 }
 
 /**
- * Secciones habilitadas, en el orden del panel: las que van en el menú y en la portada.
- * Una sección deshabilitada sigue existiendo: sus páginas y publicaciones se pueden abrir
- * por enlace directo (los enlaces compartidos no se rompen), pero no se ofrecen.
+ * Secciones del menú, en el orden del panel. Una sección fuera del menú sigue existiendo:
+ * sus páginas y publicaciones se abren por enlace directo (los enlaces compartidos no se rompen).
  */
 export function visibleCategories({ sectionOrder, hiddenSections } = {}) {
   const hidden = new Set(hiddenSections ?? []);
+  return orderedCategories(sectionOrder).filter((c) => !hidden.has(c.slug));
+}
+
+/** Secciones de la portada, en el orden del panel (independiente del menú). */
+export function homeCategories({ sectionOrder, homeHiddenSections } = {}) {
+  const hidden = new Set(homeHiddenSections ?? []);
   return orderedCategories(sectionOrder).filter((c) => !hidden.has(c.slug));
 }

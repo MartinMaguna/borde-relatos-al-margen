@@ -14,7 +14,7 @@ import { orderedCategories } from '../../lib/siteSettings.js';
  * - mensaje de cada sección cuando no tiene publicaciones;
  * - enlaces de Instagram y YouTube del pie (sin enlace, el ícono no se muestra);
  * - orden de las secciones en el menú y en la portada, y cuáles están habilitadas
- *   (una sección deshabilitada no aparece en el menú ni en la portada).
+ *   (cada sección puede quedar fuera del menú, de la portada o de los dos).
  *
  * El orden se cambia con "Subir" / "Bajar" (funciona con teclado y lector de
  * pantalla, a diferencia de arrastrar): el foco sigue a la sección movida y
@@ -28,7 +28,9 @@ export default function SiteTextsPage() {
   const [saved, setSaved] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [order, setOrder] = useState(() => orderedCategories(settings.sectionOrder).map((c) => c.slug));
+  // Secciones fuera del menú y fuera de la portada (por separado).
   const [hidden, setHidden] = useState(() => new Set(settings.hiddenSections ?? []));
+  const [homeHidden, setHomeHidden] = useState(() => new Set(settings.homeHiddenSections ?? []));
   const pendingFocus = useRef(null);
   const fieldErrors = errorsByField(errors);
   useDocumentTitle(`${errors.length ? 'Error: ' : ''}Textos del sitio · Panel`);
@@ -51,16 +53,25 @@ export default function SiteTextsPage() {
     announce(`${CATEGORY_BY_SLUG[slug].label} pasó al lugar ${index + delta + 1}. Guardá los cambios para aplicarlo.`);
   }
 
-  function toggleVisible(slug) {
+  function toggleMenu(slug) {
     const { label } = CATEGORY_BY_SLUG[slug];
     const next = new Set(hidden);
     if (next.has(slug)) next.delete(slug);
     else if (next.size === order.length - 1) {
-      announce('Tiene que quedar al menos una sección habilitada.', { assertive: true });
+      announce('Tiene que quedar al menos una sección en el menú.', { assertive: true });
       return;
     } else next.add(slug);
     setHidden(next);
-    announce(`${label} ${next.has(slug) ? 'quedará deshabilitada' : 'quedará habilitada'}. Guardá los cambios para aplicarlo.`);
+    announce(`${label} ${next.has(slug) ? 'saldrá del menú' : 'volverá al menú'}. Guardá los cambios para aplicarlo.`);
+  }
+
+  function togglePortada(slug) {
+    const { label } = CATEGORY_BY_SLUG[slug];
+    const next = new Set(homeHidden);
+    if (next.has(slug)) next.delete(slug);
+    else next.add(slug);
+    setHomeHidden(next);
+    announce(`${label} ${next.has(slug) ? 'saldrá de la portada' : 'volverá a la portada'}. Guardá los cambios para aplicarlo.`);
   }
 
   async function handleSubmit(event) {
@@ -79,6 +90,7 @@ export default function SiteTextsPage() {
           youtubeUrl: get('youtubeUrl'),
           sectionOrder: order,
           hiddenSections: order.filter((slug) => hidden.has(slug)),
+          homeHiddenSections: order.filter((slug) => homeHidden.has(slug)),
         },
       });
       setErrors([]);
@@ -150,7 +162,7 @@ export default function SiteTextsPage() {
 
         <Fieldset
           legend="Secciones: orden y cuáles se muestran"
-          hint="Así aparecen en el menú y en la portada. Una sección deshabilitada no se muestra, pero sus páginas siguen abriendo por enlace directo. Inicio, Acerca y Contacto quedan fijos."
+          hint="Así aparecen en el menú y en la portada. Cada sección se puede sacar del menú, de la portada o de los dos (por ejemplo, de la portada mientras no tiene publicaciones). Sus páginas siguen abriendo por enlace directo. Inicio, Acerca y Contacto quedan fijos."
         >
           <ol className="section-order" id="campo-sectionOrder" tabIndex={-1}>
             {order.map((slug, i) => {
@@ -159,18 +171,21 @@ export default function SiteTextsPage() {
                 <li key={slug} className="section-order__item">
                   <span className="section-order__label">
                     {label}
-                    {hidden.has(slug) && <span className="section-order__state"> (deshabilitada)</span>}
+                    {hidden.has(slug) && homeHidden.has(slug) && <span className="section-order__state"> (oculta)</span>}
                   </span>
-                  <span className="checkbox section-order__visible">
-                    <input
-                      id={`visible-${slug}`}
-                      type="checkbox"
-                      checked={!hidden.has(slug)}
-                      onChange={() => toggleVisible(slug)}
-                    />
-                    <label htmlFor={`visible-${slug}`}>
-                      <span className="visually-hidden">{label}:</span> Habilitada
-                    </label>
+                  <span className="section-order__visible">
+                    <span className="checkbox">
+                      <input id={`menu-${slug}`} type="checkbox" checked={!hidden.has(slug)} onChange={() => toggleMenu(slug)} />
+                      <label htmlFor={`menu-${slug}`}>
+                        <span className="visually-hidden">{label}:</span> En el menú
+                      </label>
+                    </span>
+                    <span className="checkbox">
+                      <input id={`portada-${slug}`} type="checkbox" checked={!homeHidden.has(slug)} onChange={() => togglePortada(slug)} />
+                      <label htmlFor={`portada-${slug}`}>
+                        <span className="visually-hidden">{label}:</span> En la portada
+                      </label>
+                    </span>
                   </span>
                   <span className="button-group">
                     {i > 0 && (

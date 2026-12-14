@@ -21,6 +21,22 @@ const openingDate = z.preprocess(
   z.coerce.date({ error: 'Fecha inválida' }),
 );
 
+// Cualquier formato de enlace de YouTube; se guarda en forma canónica.
+const signVideoUrl = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    const id = youTubeId(value);
+    if (!id) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Tiene que ser un enlace a un video de YouTube, por ejemplo https://www.youtube.com/watch?v=…',
+      });
+      return z.NEVER;
+    }
+    return canonicalYouTubeUrl(id);
+  });
+
 // Formulario de postulación: secciones y preguntas, en orden (ver utils/applicationForm.js).
 const formItemSchema = z
   .object({
@@ -30,12 +46,15 @@ const formItemSchema = z
     hint: z.string().trim().max(500).default(''),
     required: z.boolean().default(false),
     options: z.array(z.string().trim().min(1).max(200)).max(40).default([]),
+    // Solo en las secciones: video de YouTube que la explica en lengua de señas.
+    signVideoUrl: emptyToUndefined(signVideoUrl.optional()),
   })
   .refine((item) => !['select', 'choice'].includes(item.type) || item.options.length >= 2, {
     path: ['options'],
     message: 'Escribí al menos dos opciones, una por línea',
     when: () => true,
-  });
+  })
+  .transform(({ signVideoUrl: video, ...item }) => (item.type === 'section' && video ? { ...item, signVideoUrl: video } : item));
 
 const applicationFormSchema = z.object({
   intro: z.string().trim().max(2000, 'La introducción admite hasta 2000 caracteres').default(''),
@@ -91,22 +110,6 @@ const audioSchema = z.object({
     .default('')
     .transform((v) => v || 'Lectura en voz alta'),
 });
-
-// Cualquier formato de enlace de YouTube; se guarda en forma canónica.
-const signVideoUrl = z
-  .string()
-  .trim()
-  .transform((value, ctx) => {
-    const id = youTubeId(value);
-    if (!id) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Tiene que ser un enlace a un video de YouTube, por ejemplo https://www.youtube.com/watch?v=…',
-      });
-      return z.NEVER;
-    }
-    return canonicalYouTubeUrl(id);
-  });
 
 export const postInputSchema = z
   .object({

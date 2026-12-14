@@ -9,7 +9,7 @@
  * Sin destellos: los cambios de luz son lentos y de bajo contraste (WCAG 2.3.1).
  *
  * `estado` es un objeto mutable que la página actualiza cada 250 ms:
- *   { lectura, distorsion, verso, progreso, colectiva: { texto, progreso, previos } }
+ *   { lectura, distorsion, textura, verso, progreso, colectiva: { texto, progreso, previos } }
  */
 import { VERSOS } from './poema.js';
 import { aBraille } from './braille.js';
@@ -64,9 +64,20 @@ async function crearHydra(canvas, video) {
     .blend(h.src(h.o0).scale(1.006), 0.3)
     .color(0.97, 0.93, 1.05)
     .out(h.o0);
+  // Textura sin la intérprete (durante la voz de «La forma de las cadenas»): ruido y ondas
+  // lentas en blanco y negro, como papel que respira. Cambios suaves, sin destellos.
+  h.noise(1.6, 0.03)
+    .add(h.osc(7, 0.008, 0).rotate(0.5).saturate(0), 0.25)
+    .modulate(h.noise(0.8, 0.02), 0.12)
+    .saturate(0)
+    .contrast(0.75)
+    .brightness(0.28)
+    .color(0.97, 0.93, 1.05)
+    .out(h.o1);
   return {
     tick: (ms) => hydra.tick(ms),
     tamano: (w, hgt) => hydra.setResolution(w, hgt),
+    mostrar: (generativa) => h.render(generativa ? h.o1 : h.o0),
   };
 }
 
@@ -258,10 +269,18 @@ export async function iniciarMotor({ escenario, video, lienzoHydra, estado }) {
     ajustar();
     window.addEventListener('resize', ajustar);
     hydra.quitar = () => window.removeEventListener('resize', ajustar);
-    // Durante la lectura el video va limpio: hydra no se actualiza.
+    // hydra solo trabaja cuando se ve: con la intérprete distorsionada (poesía escrita, reposo)
+    // o con la textura generativa (voz de «La forma de las cadenas»). Con la intérprete limpia
+    // o con los videos del público, no.
+    let generativa = false;
     capas.hydraTick = (ms) => {
-      // Solo con el video de la intérprete distorsionado (no en la lectura ni con los videos del público).
-      if (estado.distorsion) hydra.tick(ms);
+      if (!estado.distorsion) return;
+      const quiere = estado.textura === 'generativa';
+      if (quiere !== generativa) {
+        hydra.mostrar(quiere);
+        generativa = quiere;
+      }
+      hydra.tick(ms);
     };
   } catch (err) {
     console.warn('La capa hydra no pudo arrancar (WebGL):', err);

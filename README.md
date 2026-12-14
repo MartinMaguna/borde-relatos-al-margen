@@ -378,6 +378,7 @@ Ver [docs/accesibilidad.md](docs/accesibilidad.md).
 ## Videoinstalación «La forma de las cadenas» y «Escribamos entonces»
 
 - `/obra`: la obra dentro del sitio (sin entrada en el menú). `/sala`: la pantalla del museo (muro de versos y QR). Ciclo de 5 minutos: «La forma de las cadenas» y, el resto del tiempo, la lectura en voz alta de la poesía colectiva. Sonido encendido desde el inicio, con un botón para apagarlo.
-- Secciones: en el panel → Textos del sitio se ordenan y se habilitan o deshabilitan (una sección deshabilitada no aparece en el menú ni en la portada; sus páginas siguen abriendo por enlace directo).
+- Secciones: en el panel → Textos del sitio se ordenan y, por separado, se sacan del menú o de la portada (sus páginas siguen abriendo por enlace directo). La sección «talleres» se llama «Laboratorio» en el sitio (la URL sigue siendo /talleres).
+- Formulario de postulación: cada sección puede llevar un video de YouTube que la explica en Lengua de Señas Uruguaya.
 - `/escribamos-entonces`: poesía colectiva. Moderación en el panel → Versos.
 - Prompt, puesta en marcha y verificación: [docs/obra-escribamos.md](docs/obra-escribamos.md).

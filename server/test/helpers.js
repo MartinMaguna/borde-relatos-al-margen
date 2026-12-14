@@ -21,7 +21,7 @@ export const EDITOR = { name: 'Editora Test', email: 'editora@test.local', passw
 
 export async function startTestDb() {
   // En Windows el primer arranque de mongod puede tardar (antivirus): margen amplio.
-  const mongod = await MongoMemoryServer.create({ instance: { launchTimeout: 60_000 } });
+  const mongod = await MongoMemoryServer.create({ instance: { launchTimeout: 180_000 } });
   const { connectDB, disconnectDB } = await import('../src/config/db.js');
   const log = console.info;
   console.info = () => {}; // silencia el log de conexión

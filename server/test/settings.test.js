@@ -78,6 +78,19 @@ test('secciones habilitadas: se deshabilitan desde el panel; al menos una queda 
 
   const all = await agent.put('/api/admin/settings').send({ hiddenSections: ['poesia', 'cuentos', 'talleres', 'convocatorias'] });
   assert.equal(all.status, 400);
-  assert.match(all.body.error.details[0].message, /al menos una sección/);
+  assert.match(all.body.error.details[0].message, /al menos una sección en el menú/);
   assert.equal((await agent.put('/api/admin/settings').send({ hiddenSections: ['otra'] })).status, 400);
+});
+
+test('menú y portada por separado: una sección puede quedar en el menú pero no en la portada', async () => {
+  assert.deepEqual((await request(app).get('/api/settings')).body.data.homeHiddenSections, []);
+  const saved = await agent.put('/api/admin/settings').send({ homeHiddenSections: ['poesia', 'cuentos'], hiddenSections: ['convocatorias'] });
+  assert.equal(saved.status, 200);
+  const pub = (await request(app).get('/api/settings')).body.data;
+  assert.deepEqual(pub.homeHiddenSections, ['poesia', 'cuentos']);
+  assert.deepEqual(pub.hiddenSections, ['convocatorias']);
+  assert.deepEqual((await agent.get('/api/admin/settings')).body.data.homeHiddenSections, ['poesia', 'cuentos']);
+  // Todas fuera de la portada es válido (queda la presentación).
+  assert.equal((await agent.put('/api/admin/settings').send({ homeHiddenSections: ['poesia', 'cuentos', 'talleres', 'convocatorias'] })).status, 200);
+  assert.equal((await agent.put('/api/admin/settings').send({ homeHiddenSections: ['poesia', 'poesia'] })).status, 400);
 });

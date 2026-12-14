@@ -24,11 +24,12 @@ export const CATEGORIES = [
     centered: true,
   },
   {
+    // La URL y la API siguen usando "talleres" (no se rompen los enlaces); en el sitio se llama "Laboratorio".
     slug: 'talleres',
-    label: 'Talleres',
+    label: 'Laboratorio',
     intro: '',
-    seeAll: 'Ver todos los talleres',
-    empty: 'Por ahora no hay talleres anunciados.',
+    seeAll: 'Ver todos los laboratorios',
+    empty: 'Por ahora no hay laboratorios anunciados.',
     banner: true, // a todo el ancho, con el formato de la portada
   },
   {

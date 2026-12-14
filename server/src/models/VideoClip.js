@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { toJSONOptions } from './shared.js';
 
 /**
- * Videos de «Escribamos entonces»: versos en lengua de señas, de hasta 10 segundos,
+ * Videos de «Escribamos entonces»: versos en lengua de señas, de hasta 15 segundos,
  * grabados con la cámara del celular. Sin firma.
  *
  * Se guardan en la base (como las imágenes del sitio), con topes de tamaño por video
@@ -19,7 +19,7 @@ const videoClipSchema = new mongoose.Schema(
     data: { type: Buffer, required: true, select: false },
     mime: { type: String, required: true, enum: ['video/webm', 'video/mp4'] },
     size: { type: Number, required: true },
-    duration: { type: Number, min: 0, max: 11 },
+    duration: { type: Number, min: 0, max: 16 },
     status: { type: String, enum: VIDEO_STATUSES, default: 'pendiente' },
   },
   { timestamps: true, toJSON: toJSONOptions },

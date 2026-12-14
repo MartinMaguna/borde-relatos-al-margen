@@ -63,14 +63,14 @@ test('el archivo se sirve con su tipo, caché y rangos (Safari los necesita)', a
   assert.equal((await request(app).get(`/api/videos/${id}/archivo`).set('Range', 'bytes=9999-')).status, 416);
 });
 
-test('solo videos de verdad, de hasta 10 segundos y no demasiado pesados', async () => {
+test('solo videos de verdad, de hasta 15 segundos y no demasiado pesados', async () => {
   const agent = request.agent(app);
   // Un archivo que dice ser video pero no lo es.
   assert.equal((await enviar(agent, Buffer.from('<html>hola</html>'.repeat(10)))).status, 415);
   assert.equal((await enviar(agent, webm(), { mime: 'video/quicktime' })).status, 415);
   const largo = await enviar(agent, webm(), { duracion: '25' });
   assert.equal(largo.status, 400);
-  assert.match(largo.body.error.message, /hasta 10 segundos/);
+  assert.match(largo.body.error.message, /hasta 15 segundos/);
   const pesado = await enviar(agent, webm(3.5 * 1024 * 1024));
   assert.equal(pesado.status, 413);
   assert.match(pesado.body.error.message, /demasiado pesado/);

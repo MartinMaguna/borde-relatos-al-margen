@@ -10,18 +10,18 @@ import { sendOk } from '../utils/respond.js';
 import { connectionId, limiter } from './verses.js';
 
 /**
- * Videos de «Escribamos entonces» (versos en lengua de señas, hasta 10 s).
+ * Videos de «Escribamos entonces» (versos en lengua de señas, hasta 15 s).
  *
  * Para que no afecten al sitio ni al servidor:
  * - La calidad la fija el celular al grabar (480 × 640, 24 cuadros, sin audio,
- *   ~500 kbit/s: unos 600 KB por video). El servidor rechaza más de VIDEO_MAX_BYTES.
+ *   ~500 kbit/s: hasta unos 900 KB por video). El servidor rechaza más de VIDEO_MAX_BYTES.
  * - Un video por minuto por conexión, y un tope por red.
  * - Tope de videos esperando revisión y de espacio total en la base.
  * - Se verifica que el archivo sea de verdad un video WebM o MP4 (sus primeros bytes).
  * - Moderación previa: nada se muestra hasta que el equipo lo aprueba en el panel.
  * - Los archivos aprobados se sirven con caché, así la sala no los descarga una y otra vez.
  */
-export const VIDEO_MAX_SECONDS = 10;
+export const VIDEO_MAX_SECONDS = 15;
 const TIPOS = ['video/webm', 'video/mp4'];
 const PUBLICOS = 40;
 
@@ -107,7 +107,7 @@ export function createVideosRouter() {
     (req, res, next) =>
       cuerpo(req, res, (err) => {
         if (err?.type === 'entity.too.large') {
-          return next(new HttpError(413, 'El video es demasiado pesado. Grabalo de nuevo, de hasta 10 segundos.', { code: 'VIDEO_TOO_LARGE' }));
+          return next(new HttpError(413, `El video es demasiado pesado. Grabalo de nuevo, de hasta ${VIDEO_MAX_SECONDS} segundos.`, { code: 'VIDEO_TOO_LARGE' }));
         }
         next(err);
       }),

@@ -9,18 +9,20 @@ para la presentación del Laboratorio *Cuerpo, relato y poesía*
 - Monitor, **sin sonido**: <https://relatosalmargen.org/monitor> (la obra y el muro «Escribamos entonces» con el QR)
 
 ### Cómo funciona hoy (ajustes posteriores al prompt)
-- **Ciclo de 5 minutos** según el reloj del dispositivo (18:00, 18:05…), en tres momentos:
-  1. **Poesía colectiva escrita**: los versos de «Escribamos entonces», completos y en orden, dichos con la voz más natural del dispositivo (en Edge, Valentina o Mateo de Uruguay).
-  2. **Poesía colectiva en lengua de señas**: los videos del público aprobados, uno detrás de otro, con música.
-  3. **«La forma de las cadenas»**: los últimos 127 s del ciclo (desde 18:02:53, 18:07:53…). La intérprete en LSU (video «Mi bandera Maxi», 126 s) se ve completa y sin distorsión; la voz y los versos van en los primeros 76 s, y después sigue la intérprete con música.
-  - Si hay videos, la poesía escrita se corta a los 1:40 para dejarles tiempo; lo que no se llegó a leer o a ver sigue en el ciclo siguiente.
+- **Ciclo de 5 minutos** según el reloj del dispositivo (18:00, 18:05…), en cuatro momentos, todos con música:
+  1. **Poema en lengua de señas** (0:00 – 2:07): la intérprete (video «Mi bandera Maxi», 126 s), sin distorsión.
+  2. **«La forma de las cadenas»** (2:08 – 3:24): la voz, los versos en pantalla y, en el marco, una textura generativa. La intérprete no se ve.
+  3. **Videos en lengua de señas del público** (desde 3:26): los aprobados, uno detrás de otro.
+  4. **Versos escritos del público**: dichos con la voz más natural del dispositivo (en Edge, Valentina o Mateo de Uruguay).
+  - Los momentos 3 y 4 comparten el final del ciclo: si hay versos escritos, los videos se cortan a las 4:10 para dejarles lugar. Lo que no entra en un ciclo (un video o un verso cortado incluido) sigue en el siguiente.
+  - Los momentos 1 y 2 tienen hora fija: la sala y el monitor coinciden.
 - Cada verso aparece en cursiva sobre la imagen y en imprenta debajo, con el título de lo que se está viendo.
 - **Sonido encendido desde el inicio.** Si el navegador lo bloquea, empieza con el primer toque o tecla. Un botón chico lo apaga.
 - **Sincronía**: en la pantalla con sonido, el texto (cursiva e imprenta) sigue a la grabación que se escucha, no al reloj. Cada verso tiene su inicio y su fin medidos sobre la voz (ventanas de 20 ms); la imprenta aparece 0,15 s antes, como un subtítulo, y la cursiva se completa cuando el verso termina de decirse.
-- **Versos**: de 3 a 140 caracteres.
+- **Versos**: de 3 a 140 caracteres. **Videos**: hasta 15 segundos.
 
 ### Videos en lengua de señas
-- Desde «Escribamos entonces», con la cámara del celular: hasta 10 segundos, sin sonido, en calidad baja (480 × 640, 24 cuadros por segundo): entre 200 y 700 KB por video.
+- Desde «Escribamos entonces», con la cámara del celular: hasta 15 segundos, sin sonido, en calidad baja (480 × 640, 24 cuadros por segundo): menos de 1 MB por video.
 - **Moderación previa**: ningún video se ve hasta que se aprueba en **Panel → Videos**. Ahí se aprueba, se oculta o se elimina (eliminar libera espacio).
 - Límites, para cuidar el sitio y la base (plan gratuito de Atlas, 512 MB):
   - 3 MB por video como máximo;

@@ -50,7 +50,7 @@ describe('Escribamos entonces · verso en lengua de señas', () => {
     const calls = mockApi({ '/verses': ok([]), 'POST /videos': { status: 201, body: { ok: true, data: { id: 'v1', status: 'pendiente' } } } });
     await renderRoute('/escribamos-entonces');
     const seccion = screen.getByRole('region', { name: 'Tu verso en lengua de señas' });
-    expect(seccion).toHaveTextContent('hasta 10 segundos');
+    expect(seccion).toHaveTextContent('hasta 15 segundos');
     expect(seccion).not.toHaveTextContent('revisa');
 
     const user = userEvent.setup();

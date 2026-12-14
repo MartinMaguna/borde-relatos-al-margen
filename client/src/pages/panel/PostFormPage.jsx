@@ -158,7 +158,7 @@ export default function PostFormPage() {
         <SelectField
           name="category"
           label="Categoría"
-          hint="Si elegís Relatos, podés dividirlo en capítulos; en Convocatorias y Talleres aparecen las fechas y el formulario de postulación."
+          hint="Si elegís Relatos, podés dividirlo en capítulos; en Convocatorias y Laboratorio aparecen las fechas y el formulario de postulación."
           options={CATEGORY_OPTIONS}
           defaultValue={post.category}
           onChange={(e) => setCategory(e.target.value)}
@@ -191,7 +191,7 @@ export default function PostFormPage() {
             label="Información destacada"
             optional
             rows={6}
-            hint="Lo más importante del taller (fechas, modalidad, cupos, cómo postularse). Se muestra en un recuadro resaltado, antes del texto."
+            hint="Lo más importante del laboratorio (fechas, modalidad, cupos, cómo postularse). Se muestra en un recuadro resaltado, antes del texto."
             defaultValue={post.highlight ?? ''}
             error={fieldErrors.highlight}
             previewClassName="prose prose--talleres"
@@ -243,7 +243,7 @@ export default function PostFormPage() {
         )}
 
         {category === 'talleres' && (
-          <Fieldset legend="Inscripción al taller">
+          <Fieldset legend="Inscripción al laboratorio">
             {applicationsCheckbox}
             {acceptsApplications && (
               <>

@@ -1,7 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import '@fontsource/caveat/latin-500.css';
 import '../styles/obra.css';
-import { DURACION_LSU_S, LIMITE_ESCRITA_S, TITULO, VERSOS, enLectura, faseDeLectura, faseDelCiclo, versoEn, versoEnGrabacion } from '../obra/poema.js';
+import {
+  DURACION_LSU_S,
+  INICIO_FORMA_S,
+  LIMITE_VIDEOS_S,
+  TITULO,
+  VERSOS,
+  enColectiva,
+  enLectura,
+  enLsu,
+  faseDeLectura,
+  faseDelCiclo,
+  versoEn,
+  versoEnGrabacion,
+} from '../obra/poema.js';
 import { LectorColectivo, SIN_VERSOS } from '../obra/colectiva.js';
 import { ReproductorVideos } from '../obra/videosColectivos.js';
 import { useVersos, useVideos } from '../obra/useVersos.js';
@@ -11,10 +24,13 @@ import { cargarMotor, cargarQr, cargarSonido } from '../obra/cargar.js';
 const TICK_MS = 100;
 export const RUTA_ESCRIBAMOS = '/escribamos-entonces';
 const TITULOS = {
+  lsu: 'Poema en lengua de señas',
   forma: TITULO,
   escrita: 'Poesía colectiva',
   videos: 'Poesía colectiva en lengua de señas',
   reposo: 'Poesía colectiva',
+  pausa: TITULO,
+  transicion: 'Poesía colectiva',
 };
 
 const prefiereMenosMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -28,28 +44,29 @@ function leerReloj() {
 }
 
 /**
- * Video de la intérprete: sincronizado con la voz durante «La forma de las cadenas»;
- * en bucle (y distorsionado por hydra) en la poesía escrita; en pausa con los videos del público.
+ * Video de la intérprete: en el momento 1, sincronizado con el reloj y sin distorsión;
+ * en los versos escritos y el reposo, en bucle (distorsionado por hydra); en pausa durante
+ * la voz de «La forma de las cadenas» y los videos del público (no se ve).
  */
-function sincronizarInterprete(video, momento, faseLectura) {
+function sincronizarInterprete(video, momento, fase) {
   if (!video || video.readyState < 1) return;
-  if (momento === 'videos') {
-    if (!video.paused) video.pause();
-    return;
-  }
-  if (momento === 'forma') {
+  if (momento === 'lsu') {
     video.loop = false;
-    const destino = Math.min(Math.max(0, faseLectura), DURACION_LSU_S - 0.05);
+    const destino = Math.min(fase, DURACION_LSU_S - 0.05);
     if (Math.abs(video.currentTime - destino) > 0.6) video.currentTime = destino;
-    if (faseLectura < DURACION_LSU_S) {
+    if (fase < DURACION_LSU_S) {
       if (video.paused) video.play()?.catch?.(() => {});
     } else if (!video.paused) {
-      video.pause(); // la intérprete terminó: último cuadro hasta el final de la lectura
+      video.pause();
     }
     return;
   }
-  video.loop = true;
-  if (video.paused) video.play()?.catch?.(() => {});
+  if (momento === 'escrita' || momento === 'reposo') {
+    video.loop = true;
+    if (video.paused) video.play()?.catch?.(() => {});
+    return;
+  }
+  if (!video.paused) video.pause();
 }
 
 /** Ícono del botón de sonido: parlante con ondas (encendido) o tachado (apagado). */
@@ -73,13 +90,15 @@ function IconoSonido({ encendido }) {
  *   - "monitor" (/monitor): otra pantalla, sin sonido: la obra y, a la derecha, el muro
  *     «Escribamos entonces» (versos y QR). Las dos siguen el mismo reloj.
  *
- * Ciclo de 5 minutos según el reloj, en tres momentos:
- *   1. "escrita": la poesía colectiva, verso por verso, dicha con la voz del dispositivo.
- *   2. "videos": los videos en lengua de señas del público (aprobados), con música.
- *   3. "forma": «La forma de las cadenas», el final del ciclo: lo que dura el video de la
- *      intérprete (la voz y los versos, en sus primeros 76 s).
- * Si hay videos, la poesía escrita se corta a los 100 s para dejarles lugar. Cuando
- * terminan los dos, queda "reposo" (música y la imagen distorsionada) hasta la lectura.
+ * Ciclo de 5 minutos según el reloj (ver obra/poema.js), en cuatro momentos, todos con música:
+ *   1. "lsu": el poema en lengua de señas (la intérprete, sin distorsión).
+ *   2. "forma": la voz de «La forma de las cadenas» y sus versos en pantalla; en el marco,
+ *      una textura generativa (la intérprete no se ve).
+ *   3. "videos": los videos en lengua de señas del público (aprobados), uno detrás de otro.
+ *   4. "escrita": los versos escritos del público, dichos con la voz del dispositivo.
+ * Entre momentos hay un instante de silencio ("pausa", "transicion"). Si hay versos escritos,
+ * los videos se cortan a los 4:10 para dejarles lugar. Lo que no entra en un ciclo sigue en
+ * el siguiente. Si sobra tiempo queda "reposo" (la intérprete distorsionada) hasta el ciclo nuevo.
  *
  * Sonido: encendido desde el inicio. Si el navegador lo bloquea hasta un gesto, empieza
  * con el primer toque o tecla de la persona en la página. Un botón chico lo apaga.
@@ -137,45 +156,63 @@ export default function Obra({ modo = 'pagina' }) {
       const hayVideos = videosRef.current.length > 0;
       let ahora = 'reposo';
       let texto = '';
+      // Lo ya escrito por el público queda en el margen (cursiva) fuera de la lectura de versos.
+      const margen = { texto: '', progreso: 1, previos: textos.slice(-4) };
 
-      if (r.lectura) {
-        ahora = 'forma';
-        // Con la voz sonando, el texto sigue a la grabación (lo que se escucha), no al reloj.
-        const t = voz?.tiempoVoz?.();
-        if (t != null) Object.assign(r, (({ indice, progreso }) => ({ verso: indice, progreso }))(versoEnGrabacion(t)));
+      if (enLsu(r.fase) || !enColectiva(r.fase)) {
+        // Momentos 1 y 2 (y los segundos entre ellos): un ciclo nuevo de poesía colectiva.
+        // Lo que quedó a medias (un verso o un video cortado) se retoma en el próximo ciclo.
+        if (!lector.terminado) lector.terminar();
+        if (!reproductor?.terminado) reproductor?.terminar();
         lector.pausar();
         reproductor?.pausar();
-        estadoRef.current.colectiva = null;
+        voz?.callar?.();
+        if (enLsu(r.fase)) {
+          ahora = 'lsu';
+          estadoRef.current.colectiva = margen;
+        } else if (r.lectura) {
+          ahora = 'forma';
+          estadoRef.current.colectiva = null;
+          // Con la voz sonando, el texto sigue a la grabación (lo que se escucha), no al reloj.
+          const t = voz?.tiempoVoz?.();
+          if (t != null) Object.assign(r, (({ indice, progreso }) => ({ verso: indice, progreso }))(versoEnGrabacion(t)));
+        } else {
+          // Un instante de silencio entre momentos: antes de la voz, o antes de la poesía colectiva.
+          ahora = r.fase < INICIO_FORMA_S ? 'pausa' : 'transicion';
+          estadoRef.current.colectiva = margen;
+        }
       } else {
-        // 1. Poesía escrita (si hay videos, con tope de tiempo para dejarles lugar).
-        if (!lector.terminado && hayVideos && r.fase >= LIMITE_ESCRITA_S) {
-          lector.terminar();
-          voz?.callar?.();
-        }
-        if (!lector.terminado) {
-          const c = lector.actualizar(Date.now(), textos, voz?.sonando ? (t) => voz.decir(t) : null);
-          estadoRef.current.colectiva = c;
-          if (!c.terminado) {
-            ahora = 'escrita';
-            texto = c.texto;
+        // Momento 3: los videos del público. Si hay versos escritos, con tope para dejarles tiempo.
+        if (hayVideos && textos.length && r.fase >= LIMITE_VIDEOS_S) reproductor?.terminar();
+        if (hayVideos && reproductor?.actualizar(videosRef.current)) {
+          ahora = 'videos';
+          estadoRef.current.colectiva = margen;
+        } else {
+          // Momento 4: los versos escritos, leídos por la voz del dispositivo.
+          if (!lector.terminado) {
+            const c = lector.actualizar(Date.now(), textos, voz?.sonando ? (t) => voz.decir(t) : null);
+            estadoRef.current.colectiva = c;
+            if (!c.terminado) {
+              ahora = 'escrita';
+              texto = c.texto;
+            }
           }
-        }
-        if (ahora !== 'escrita') {
-          // Lo escrito queda en el margen.
-          estadoRef.current.colectiva = { texto: '', progreso: 1, previos: textos.slice(-4) };
-          // 2. Videos en lengua de señas.
-          if (hayVideos && reproductor?.actualizar(videosRef.current)) ahora = 'videos';
-          else if (!textos.length) texto = SIN_VERSOS;
+          if (ahora !== 'escrita') {
+            estadoRef.current.colectiva = margen;
+            if (!textos.length) texto = SIN_VERSOS;
+          }
         }
       }
 
       Object.assign(estadoRef.current, {
         lectura: r.lectura,
-        distorsion: ahora === 'escrita' || ahora === 'reposo',
+        // hydra: la intérprete distorsionada (escrita, reposo) o la textura generativa (voz).
+        distorsion: ahora !== 'lsu' && ahora !== 'videos',
+        textura: ahora === 'forma' || ahora === 'pausa' || ahora === 'transicion' ? 'generativa' : 'video',
         verso: r.verso,
         progreso: r.progreso,
       });
-      sincronizarInterprete(videoRef.current, ahora, r.faseLectura);
+      sincronizarInterprete(videoRef.current, ahora, r.fase);
       voz?.actualizar({ lectura: r.lectura, fase: r.faseLectura });
       setReloj((prev) => (prev.lectura === r.lectura && prev.verso === r.verso ? prev : r));
       setMomento(ahora);
@@ -297,12 +334,12 @@ export default function Obra({ modo = 'pagina' }) {
     }
   }
 
-  const titulo = TITULOS[reloj.lectura ? 'forma' : momento];
-  const versoVisible = reloj.lectura ? (reloj.verso >= 0 ? VERSOS[reloj.verso].texto : '') : colectiva;
+  const titulo = TITULOS[momento];
+  const versoVisible = momento === 'forma' ? (reloj.verso >= 0 ? VERSOS[reloj.verso].texto : '') : colectiva;
   const clase = [
     'obra',
     `obra--${modo}`,
-    `obra--momento-${reloj.lectura ? 'forma' : momento}`,
+    `obra--momento-${momento}`,
     reloj.lectura && 'obra--lectura',
     conHydra && 'obra--hydra',
   ]

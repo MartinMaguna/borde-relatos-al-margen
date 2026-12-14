@@ -70,6 +70,7 @@ export default function ApplicationFormEditor({ initial, errors = {} }) {
       type: el(i, 'type')?.value ?? it.type,
       required: CORE_KEYS.includes(it.key) ? true : (el(i, 'required')?.checked ?? it.required),
       options: el(i, 'options') ? splitOptions(el(i, 'options').value) : it.options,
+      signVideoUrl: el(i, 'signVideoUrl')?.value ?? it.signVideoUrl,
     }));
   }
 
@@ -181,6 +182,18 @@ export default function ApplicationFormEditor({ initial, errors = {} }) {
               defaultValue={item.hint}
               error={errors[n(i, 'hint')]}
             />
+            {isSection && (
+              <TextField
+                name={n(i, 'signVideoUrl')}
+                label={`Video en lengua de señas de la sección ${i + 1} (YouTube)`}
+                type="url"
+                optional
+                spellCheck={false}
+                hint="Enlace al video de YouTube que explica esta sección en Lengua de Señas Uruguaya. Se muestra debajo del título."
+                defaultValue={item.signVideoUrl ?? ''}
+                error={errors[n(i, 'signVideoUrl')]}
+              />
+            )}
             {!isSection && item.key !== 'name' && (
               <SelectField
                 name={n(i, 'type')}
@@ -283,6 +296,7 @@ export function applicationFormFrom(form) {
       hint: get(n(i, 'hint')),
       required: CORE_KEYS.includes(key) || form.get(n(i, 'required')) === 'on',
       options: hasOptions(type) ? splitOptions(String(form.get(n(i, 'options')) ?? '')) : [],
+      ...(type === 'section' && get(n(i, 'signVideoUrl')) && { signVideoUrl: get(n(i, 'signVideoUrl')) }),
     });
   }
   return {

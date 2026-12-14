@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axeViolations, fail, mockApi, ok, renderRoute } from './utils.jsx';
-import { CICLO_S, INICIO_FORMA_S, VERSOS, enLectura, faseDelCiclo, proximaLectura, versoEn, versoEnGrabacion } from '../obra/poema.js';
+import { CICLO_S, INICIO_FORMA_S, VERSOS, enColectiva, enLectura, enLsu, faseDelCiclo, proximaLectura, versoEn, versoEnGrabacion } from '../obra/poema.js';
 import { ReproductorVideos } from '../obra/videosColectivos.js';
 import { aBraille, aUnicode } from '../obra/braille.js';
 import { LectorColectivo, SIN_VERSOS } from '../obra/colectiva.js';
@@ -45,18 +45,27 @@ describe('reloj de la obra', () => {
   // Hora local (los ciclos arrancan en minutos múltiplos de 5).
   const a = (h, m, s) => new Date(2026, 11, 10, h, m, s).getTime();
 
-  test('ciclo de 5 minutos: «La forma de las cadenas» cierra el ciclo y dura lo que el video de la intérprete', () => {
-    expect(faseDelCiclo(a(18, 0, 0))).toBeCloseTo(0);
-    expect(INICIO_FORMA_S).toBe(173);
-    expect(enLectura(faseDelCiclo(a(18, 1, 15)))).toBe(false);
-    expect(enLectura(faseDelCiclo(a(18, 2, 52)))).toBe(false);
-    expect(enLectura(faseDelCiclo(a(18, 2, 53)))).toBe(true);
-    expect(enLectura(faseDelCiclo(a(18, 4, 59)))).toBe(true);
-    expect(enLectura(faseDelCiclo(a(18, 5, 0)))).toBe(false);
-    expect(faseDelCiclo(a(18, 5, 30))).toBeCloseTo(30);
+  test('ciclo de 5 minutos en cuatro momentos: LSU, «La forma de las cadenas», videos y versos escritos', () => {
+    const fase = (h, m, s) => faseDelCiclo(a(h, m, s));
+    expect(fase(18, 0, 0)).toBeCloseTo(0);
     expect(CICLO_S).toBe(300);
-    expect(proximaLectura(a(18, 1, 0)).getTime()).toBe(a(18, 2, 53));
-    expect(proximaLectura(a(18, 4, 0)).getTime()).toBe(a(18, 7, 53));
+    // 1. La intérprete: desde el inicio del ciclo, lo que dura su video.
+    expect(enLsu(fase(18, 0, 0))).toBe(true);
+    expect(enLsu(fase(18, 2, 6))).toBe(true);
+    expect(enLsu(fase(18, 2, 7))).toBe(false);
+    // 2. La voz: 76 s, desde 2:08 (un segundo de silencio después de la intérprete).
+    expect(INICIO_FORMA_S).toBe(128);
+    expect(enLectura(fase(18, 2, 7))).toBe(false);
+    expect(enLectura(fase(18, 2, 8))).toBe(true);
+    expect(enLectura(fase(18, 3, 23))).toBe(true);
+    expect(enLectura(fase(18, 3, 24))).toBe(false);
+    // 3 y 4. La poesía colectiva: desde 3:26 hasta el final del ciclo.
+    expect(enColectiva(fase(18, 3, 25))).toBe(false);
+    expect(enColectiva(fase(18, 3, 26))).toBe(true);
+    expect(enColectiva(fase(18, 4, 59))).toBe(true);
+    expect(enColectiva(fase(18, 5, 0))).toBe(false);
+    expect(proximaLectura(a(18, 1, 0)).getTime()).toBe(a(18, 2, 8));
+    expect(proximaLectura(a(18, 4, 0)).getTime()).toBe(a(18, 7, 8));
   });
 
   test('versos sincronizados con la voz', () => {
@@ -138,14 +147,26 @@ test('videos del público: uno detrás de otro, una vez por ciclo; si uno se tra
   video.dispatchEvent(new Event('ended'));
   expect(rep.actualizar(lista, 9000)).toBe(true);
   expect(video.src).toBe('/b');
-  // Trabado más de 12 s: se termina la ronda.
-  expect(rep.actualizar(lista, 22_000)).toBe(false);
-  expect(rep.actualizar(lista, 23_000)).toBe(false);
+  // Trabado más de 18 s (un video dura hasta 15): se termina la ronda.
+  expect(rep.actualizar(lista, 20_000)).toBe(true);
+  expect(rep.actualizar(lista, 28_000)).toBe(false);
+  expect(rep.actualizar(lista, 28_500)).toBe(false);
   // Próximo ciclo: empieza de nuevo.
   rep.pausar();
   expect(rep.actualizar(lista, 30_000)).toBe(true);
   expect(video.src).toBe('/a');
   expect(rep.actualizar([], 30_500)).toBe(false);
+  // Cortada a mitad de un video (al terminar el ciclo): el próximo ciclo lo vuelve a mostrar.
+  rep.terminar();
+  rep.pausar();
+  rep.actualizar(lista, 40_000);
+  expect(video.src).toBe('/a');
+  rep.terminar();
+  expect(rep.terminado).toBe(true);
+  expect(rep.actualizar(lista, 41_000)).toBe(false);
+  rep.pausar();
+  rep.actualizar(lista, 50_000);
+  expect(video.src).toBe('/a');
 });
 
 test('voz de la poesía colectiva: la más natural en español, y entre iguales la de Uruguay', () => {

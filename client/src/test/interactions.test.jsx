@@ -80,6 +80,27 @@ describe('Acciones del artículo', () => {
 describe('Postulación a convocatorias', () => {
   const callWithForm = { ...openCall, acceptsApplications: true, readingMinutes: 1 };
 
+  test('una sección con video en lengua de señas lo muestra debajo de su título', async () => {
+    const conVideo = {
+      ...callWithForm,
+      applicationForm: {
+        items: [
+          { key: 's-datos', type: 'section', label: 'Datos personales', signVideoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+          { key: 'name', type: 'short', label: 'Nombre y apellido', required: true },
+          { key: 'contact', type: 'contact', label: 'Medio de contacto', required: true },
+          { key: 's-obra', type: 'section', label: 'Sobre tu obra' },
+        ],
+      },
+    };
+    mockApi({ '/posts/convocatorias/convocatoria-antologia': ok(conVideo) });
+    await renderRoute('/convocatorias/convocatoria-antologia');
+    const form = screen.getByRole('region', { name: 'Postulate' });
+    const video = within(form).getByTitle('«Datos personales» en Lengua de Señas Uruguaya (video de YouTube)');
+    expect(video).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+    expect(within(form).getAllByTitle(/en Lengua de Señas Uruguaya/)).toHaveLength(1); // la otra sección no tiene
+    expect(await axeViolations()).toEqual([]);
+  });
+
   test('el formulario modelo: secciones, lista, opciones y enlace; al enviar, la confirmación recibe el foco', async () => {
     const calls = mockApi({
       '/posts/convocatorias/convocatoria-antologia': ok(callWithForm),
@@ -238,7 +259,7 @@ describe('Logos al pie y portada', () => {
     const { router } = await renderRoute('/poesia/orilla');
     expect(screen.getByRole('article').closest('.column-centered')).not.toBeNull();
     await router.navigate('/talleres');
-    await screen.findByRole('heading', { level: 1, name: 'Talleres' });
+    await screen.findByRole('heading', { level: 1, name: 'Laboratorio' });
     expect(document.querySelector('.column-centered')).toBeNull();
   });
 });
@@ -390,7 +411,7 @@ describe('Capítulos, apertura y talleres', () => {
     const workshop = { ...poem, id: 't1', category: 'talleres', slug: 'taller', title: 'Taller de escritura' };
     mockApi({ '/posts/latest?perCategory=3': ok({ poesia: [poem], cuentos: [], talleres: [workshop], convocatorias: [openCall] }) });
     await renderRoute('/');
-    const talleres = screen.getByRole('region', { name: 'Talleres' });
+    const talleres = screen.getByRole('region', { name: 'Laboratorio' });
     expect(talleres.querySelector('.call-banner')).not.toBeNull();
     expect(within(talleres).getByText(/Por Lucía Ferreyra/)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Poesía' }).querySelector('.post-card')).not.toBeNull();
@@ -544,20 +565,23 @@ describe('Postulaciones en talleres', () => {
   test('con la inscripción cerrada lo dice y no muestra el formulario', async () => {
     mockApi({ '/posts/talleres/taller': ok({ ...workshop, callStatus: 'cerrada' }) });
     await renderRoute('/talleres/taller');
-    expect(screen.getByText(/La inscripción a este taller ya cerró/)).toBeInTheDocument();
+    expect(screen.getByText(/La inscripción a este laboratorio ya cerró/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enviar postulación' })).toBeNull();
   });
 
-  test('panel: en Talleres aparece la casilla; al marcarla, las fechas opcionales y el editor del formulario', async () => {
+  test('panel: en Laboratorio aparece la casilla; al marcarla, las fechas opcionales y el editor del formulario', async () => {
     mockApi({ ...ME });
     await renderRoute('/panel/publicaciones/nueva');
     const user = userEvent.setup();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría' }), 'talleres');
-    const group = screen.getByRole('group', { name: 'Inscripción al taller' });
+    const group = screen.getByRole('group', { name: 'Inscripción al laboratorio' });
     expect(within(group).queryByLabelText(/Cierre de la inscripción/)).toBeNull();
     await user.click(within(group).getByLabelText('Recibir postulaciones con el formulario del sitio'));
     expect(within(group).getByLabelText(/Cierre de la inscripción/)).not.toHaveAttribute('aria-required');
     expect(screen.getByRole('group', { name: /Formulario de postulación/ })).toBeInTheDocument();
+    // Cada sección tiene su video en lengua de señas (opcional); las preguntas, no.
+    expect(screen.getByRole('textbox', { name: /^Video en lengua de señas de la sección 1 \(YouTube\)/ })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /^Video en lengua de señas de la sección 2 / })).toBeNull();
     expect(await axeViolations()).toEqual([]);
   });
 });
@@ -567,7 +591,7 @@ describe('Portada sin convocatorias vigentes', () => {
     mockApi({ '/posts/latest?perCategory=3': ok({ poesia: [poem], cuentos: [], talleres: [], convocatorias: [] }) });
     await renderRoute('/');
     expect(screen.queryByRole('region', { name: 'Convocatorias' })).toBeNull();
-    expect(screen.getByRole('region', { name: 'Talleres' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Laboratorio' })).toBeInTheDocument();
     // El menú sigue llevando a todas las convocatorias.
     expect(screen.getByRole('navigation', { name: 'Principal' })).toHaveTextContent('Convocatorias');
   });
@@ -593,7 +617,7 @@ describe('Textos editables e información destacada', () => {
       empty: {
         poesia: 'Las primeras publicaciones están a punto de escribirse.',
         cuentos: 'Las primeras publicaciones están a punto de escribirse.',
-        talleres: 'Por ahora no hay talleres anunciados.',
+        talleres: 'Por ahora no hay laboratorios anunciados.',
         convocatorias: 'En este momento no hay convocatorias abiertas.',
       },
     };
@@ -619,24 +643,29 @@ describe('Textos editables e información destacada', () => {
     const user = userEvent.setup();
     await user.type(screen.getByRole('textbox', { name: /^Convocatorias/ }), 'Nuevo texto');
     await user.type(screen.getByRole('textbox', { name: /^Instagram/ }), 'https://www.instagram.com/relatos');
-    // Talleres sube dos lugares: queda primero. El foco sigue a la sección movida.
-    await user.click(screen.getByRole('button', { name: 'Subir Talleres' }));
-    await user.click(screen.getByRole('button', { name: 'Subir Talleres' }));
-    expect(screen.getByRole('button', { name: 'Bajar Talleres' })).toHaveFocus();
-    await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Talleres pasó al lugar 1'));
+    // Laboratorio sube dos lugares: queda primero. El foco sigue a la sección movida.
+    await user.click(screen.getByRole('button', { name: 'Subir Laboratorio' }));
+    await user.click(screen.getByRole('button', { name: 'Subir Laboratorio' }));
+    expect(screen.getByRole('button', { name: 'Bajar Laboratorio' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Laboratorio pasó al lugar 1'));
 
-    // Convocatorias se deshabilita: no se mostrará en el menú ni en la portada.
-    const visible = screen.getByRole('checkbox', { name: 'Convocatorias: Habilitada' });
-    expect(visible).toBeChecked();
-    await user.click(visible);
-    expect(visible).not.toBeChecked();
-    expect(screen.getByText('(deshabilitada)')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Convocatorias quedará deshabilitada'));
+    // Menú y portada, por separado: Convocatorias sale de los dos; Poesía solo de la portada.
+    const enMenu = screen.getByRole('checkbox', { name: 'Convocatorias: En el menú' });
+    expect(enMenu).toBeChecked();
+    await user.click(enMenu);
+    expect(enMenu).not.toBeChecked();
+    await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Convocatorias saldrá del menú'));
+    await user.click(screen.getByRole('checkbox', { name: 'Convocatorias: En la portada' }));
+    expect(screen.getByText('(oculta)')).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Poesía: En la portada' }));
+    await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Poesía saldrá de la portada'));
+    expect(screen.getByRole('checkbox', { name: 'Poesía: En el menú' })).toBeChecked();
 
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(screen.getByTestId('announcer-polite')).toHaveTextContent('Se guardaron los textos del sitio.'));
     const body = calls.find((c) => c.method === 'PUT').body;
     expect(body.hiddenSections).toEqual(['convocatorias']);
+    expect(body.homeHiddenSections).toEqual(['poesia', 'convocatorias']);
     expect(body.sectionOrder).toEqual(['talleres', 'poesia', 'cuentos', 'convocatorias']);
     expect(body.convocatoriasEmpty).toBe('Nuevo texto');
     expect(body.instagramUrl).toBe('https://www.instagram.com/relatos');
@@ -651,27 +680,32 @@ describe('Textos editables e información destacada', () => {
     await renderRoute('/');
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     expect(within(nav).getAllByRole('link', { hidden: true }).map((l) => l.textContent)).toEqual([
-      'Inicio', 'Talleres', 'Relatos', 'Poesía', 'Convocatorias', 'Acerca', 'Contacto',
+      'Inicio', 'Laboratorio', 'Relatos', 'Poesía', 'Convocatorias', 'Acerca', 'Contacto',
     ]);
     const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(h2.slice(0, 3)).toEqual(['Talleres', 'Relatos', 'Poesía']);
+    expect(h2.slice(0, 3)).toEqual(['Laboratorio', 'Relatos', 'Poesía']);
     expect(screen.getByRole('region', { name: 'Poesía' })).toHaveTextContent('Pronto, poemas.');
     expect(screen.getByRole('region', { name: 'Relatos' })).toHaveTextContent('Las primeras publicaciones están a punto de escribirse.');
     expect(screen.queryByRole('list', { name: 'Redes sociales' })).toBeNull();
   });
 
-  test('una sección deshabilitada en el panel no aparece en el menú ni en la portada, pero su página sigue abriendo', async () => {
+  test('menú y portada por separado: una sección puede estar en el menú y no en la portada (y al revés); su página sigue abriendo', async () => {
     mockApi({
       '/posts/latest?perCategory=3': ok({ poesia: [], cuentos: [], talleres: [], convocatorias: [{ ...poem, category: 'convocatorias' }] }),
-      '/settings': ok({ sectionOrder: ['talleres', 'cuentos', 'poesia', 'convocatorias'], hiddenSections: ['convocatorias'] }),
+      '/settings': ok({
+        sectionOrder: ['talleres', 'cuentos', 'poesia', 'convocatorias'],
+        hiddenSections: ['convocatorias'],
+        homeHiddenSections: ['poesia', 'cuentos'],
+      }),
       '/posts?category=convocatorias&page=1&limit=10': ok([], { page: 1, limit: 10, total: 0, totalPages: 1 }),
     });
     const { router } = await renderRoute('/');
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     expect(within(nav).getAllByRole('link', { hidden: true }).map((l) => l.textContent)).toEqual([
-      'Inicio', 'Talleres', 'Relatos', 'Poesía', 'Acerca', 'Contacto',
+      'Inicio', 'Laboratorio', 'Relatos', 'Poesía', 'Acerca', 'Contacto',
     ]);
-    expect(screen.queryByRole('region', { name: 'Convocatorias' })).toBeNull();
+    // En la portada: sin Relatos ni Poesía; Convocatorias sí (aunque no esté en el menú).
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Laboratorio', 'Convocatorias']);
     await router.navigate('/convocatorias');
     expect(await screen.findByRole('heading', { level: 1, name: 'Convocatorias' })).toBeInTheDocument();
   });

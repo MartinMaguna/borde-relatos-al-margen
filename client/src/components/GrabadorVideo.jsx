@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useAnnounce } from '../a11y/Announcer.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL ?? '/api';
-export const VIDEO_SEGUNDOS = 10;
+export const VIDEO_SEGUNDOS = 15;
 const MAX_BYTES = 3 * 1024 * 1024; // el mismo tope que el servidor
 
 /**
  * Calidad baja a propósito: alcanza para ver manos y cara en lengua de señas y deja
- * cada video en unos 600 KB (10 s). Sin audio: en lengua de señas no hace falta y
+ * cada video en menos de 1 MB (15 s). Sin audio: en lengua de señas no hace falta y
  * así el video pesa menos y no se graba lo que se dice alrededor.
  */
 const CAMARA = {
@@ -25,8 +25,8 @@ function tipoDeGrabacion() {
 }
 
 /**
- * Grabar y enviar un verso en lengua de señas, de hasta 10 segundos, con la cámara del
- * celular. Pasos: abrir la cámara → grabar (se detiene sola a los 10 s) → revisar →
+ * Grabar y enviar un verso en lengua de señas, de hasta 15 segundos, con la cámara del
+ * celular. Pasos: abrir la cámara → grabar (se detiene sola a los 15 s) → revisar →
  * enviar. El video se muestra en la obra cuando el equipo lo aprueba (Panel → Videos).
  */
 export default function GrabadorVideo() {

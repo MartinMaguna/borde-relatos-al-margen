@@ -3,7 +3,7 @@ import PostCard from '../components/PostCard.jsx';
 import CallBanner from '../components/CallBanner.jsx';
 import GeometricArt from '../components/GeometricArt.jsx';
 import { useDocumentTitle } from '../a11y/hooks.js';
-import { useSiteSettings, visibleCategories } from '../lib/siteSettings.js';
+import { homeCategories, useSiteSettings } from '../lib/siteSettings.js';
 
 /**
  * Portada: presentación y últimas publicaciones de cada categoría habilitada.
@@ -27,7 +27,7 @@ export default function HomePage() {
         <GeometricArt className="hero__art" />
       </div>
 
-      {visibleCategories(settings).map((category) => {
+      {homeCategories(settings).map((category) => {
         const posts = latest[category.slug] ?? [];
         const headingId = `seccion-${category.slug}`;
         // Talleres y convocatorias: cada uno a todo el ancho, con el formato de la portada.

@@ -11,14 +11,16 @@ export const DEFAULT_SETTINGS = {
   empty: {
     poesia: 'Las primeras publicaciones están a punto de escribirse.',
     cuentos: 'Las primeras publicaciones están a punto de escribirse.',
-    talleres: 'Por ahora no hay talleres anunciados.',
+    talleres: 'Por ahora no hay laboratorios anunciados.',
     convocatorias: 'En este momento no hay convocatorias abiertas.',
   },
   social: { instagram: '', youtube: '' },
   // Orden de las secciones en el menú y en la portada.
   sectionOrder: [...CATEGORIES],
-  // Secciones deshabilitadas: no aparecen en el menú ni en la portada.
+  // Secciones que no aparecen en el menú.
   hiddenSections: [],
+  // Secciones que no aparecen en la portada (independiente del menú).
+  homeHiddenSections: [],
 };
 
 const siteSettingsSchema = new mongoose.Schema(
@@ -32,6 +34,7 @@ const siteSettingsSchema = new mongoose.Schema(
     youtubeUrl: { type: String, trim: true, default: '' },
     sectionOrder: { type: [String], default: undefined },
     hiddenSections: { type: [String], default: undefined },
+    homeHiddenSections: { type: [String], default: undefined },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true },
@@ -54,5 +57,6 @@ export async function currentSettings() {
     social: { instagram: doc.instagramUrl || '', youtube: doc.youtubeUrl || '' },
     sectionOrder: validOrder(doc.sectionOrder),
     hiddenSections: (doc.hiddenSections ?? []).filter((c) => CATEGORIES.includes(c)),
+    homeHiddenSections: (doc.homeHiddenSections ?? []).filter((c) => CATEGORIES.includes(c)),
   };
 }
