@@ -18,9 +18,11 @@ const TIMEOUT_MS = 20_000;
  * Devuelve { data, meta } o lanza ApiError. La cookie de sesión viaja sola
  * porque cliente y API comparten origen.
  */
-export async function api(path, { method = 'GET', body, signal } = {}) {
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+export async function api(path, { method = 'GET', body, signal, timeoutMs = TIMEOUT_MS } = {}) {
+  const timeout = AbortSignal.timeout(timeoutMs);
   const isForm = body instanceof FormData;
+  // Blob: una parte de un archivo (subida de videos), se manda tal cual.
+  const isBlob = typeof Blob !== 'undefined' && body instanceof Blob;
   let res;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -28,8 +30,8 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       credentials: 'same-origin',
       // FormData (subida de archivos): el navegador arma el Content-Type con su separador.
-      headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
-      body: isForm ? body : body ? JSON.stringify(body) : undefined,
+      headers: isBlob ? { 'Content-Type': 'application/octet-stream' } : body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+      body: isForm || isBlob ? body : body ? JSON.stringify(body) : undefined,
     });
   } catch (err) {
     if (timeout.aborted) {

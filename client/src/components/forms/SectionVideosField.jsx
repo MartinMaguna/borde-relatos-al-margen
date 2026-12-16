@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Fieldset, TextField } from './fields.jsx';
 import { APARTADO_DESTACADO, APARTADO_FORMULARIO } from '../VideoLsu.jsx';
+import SubirVideoLsu from './SubirVideoLsu.jsx';
 
 /** Títulos (##, ###, ####) del texto en Markdown, para sugerirlos como apartados. */
 function titulosDe(markdown = '') {
@@ -33,7 +34,7 @@ export default function SectionVideosField({ post, errors = {} }) {
   return (
     <Fieldset
       legend="Videos en lengua de señas por apartado"
-      hint="Opcional. Cada video aparece debajo del apartado que elijas: «Información destacada», un título del texto (por ejemplo, «Sobre la propuesta») o «Formulario de postulación». Sirve un enlace de YouTube o un archivo del sitio (por ejemplo, /lsu/como-postular.mp4)."
+      hint="Opcional. Cada video aparece debajo del apartado que elijas: «Información destacada», un título del texto (por ejemplo, «Sobre la propuesta») o «Formulario de postulación». Podés subir el video (MP4 o WebM, hasta 40 MB) con «Subir video», o pegar un enlace de YouTube."
     >
       <datalist id="apartados-sugeridos">
         {sugerencias.map((s) => (
@@ -49,13 +50,16 @@ export default function SectionVideosField({ post, errors = {} }) {
             defaultValue={f.section}
             error={errors[`sectionVideos.${i}.section`]}
           />
-          <TextField
-            name={`sectionVideos.${i}.url`}
-            label={`Enlace del video ${i + 1}`}
-            spellCheck={false}
-            defaultValue={f.url}
-            error={errors[`sectionVideos.${i}.url`]}
-          />
+          <div>
+            <TextField
+              name={`sectionVideos.${i}.url`}
+              label={`Enlace del video ${i + 1}`}
+              spellCheck={false}
+              defaultValue={f.url}
+              error={errors[`sectionVideos.${i}.url`]}
+            />
+            <SubirVideoLsu campo={`sectionVideos.${i}.url`} etiqueta={`para el video ${i + 1}`} />
+          </div>
           <button
             type="button"
             className="button button--danger button--small"

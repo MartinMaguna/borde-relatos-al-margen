@@ -10,8 +10,8 @@ export function youTubeIdDe(url) {
   }
 }
 
-/** Archivo de video alojado en el propio sitio (por ejemplo /lsu/como-postular.mp4). */
-export const esVideoDelSitio = (url) => /^\/[a-z0-9][a-z0-9/_-]*\.(mp4|webm)$/i.test(url ?? '');
+/** Archivo de video del propio sitio: /lsu/como-postular.mp4 o uno subido desde el panel (/api/lsu-videos/<id>). */
+export const esVideoDelSitio = (url) => /^(\/[a-z0-9][a-z0-9/_-]*\.(mp4|webm)|\/api\/lsu-videos\/[a-f0-9]{24})$/i.test(url ?? '');
 
 /**
  * Video que explica un apartado en Lengua de Señas Uruguaya, con su rótulo.

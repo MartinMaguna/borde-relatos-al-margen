@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAnnounce } from '../../a11y/Announcer.jsx';
 import ConfirmDialog from '../ConfirmDialog.jsx';
 import { Fieldset, SelectField, TextArea, TextField, fieldId } from './fields.jsx';
+import SubirVideoLsu from './SubirVideoLsu.jsx';
 import { BORDE_TEMPLATE, CORE_KEYS, DEFAULT_CONSENT, resolveApplicationForm } from '../../lib/applicationForm.js';
 
 let counter = 0;
@@ -188,10 +189,13 @@ export default function ApplicationFormEditor({ initial, errors = {} }) {
                 label={`Video en lengua de señas de la sección ${i + 1}`}
                 optional
                 spellCheck={false}
-                hint="Enlace de YouTube o archivo del sitio (por ejemplo, /lsu/video.mp4) que explica esta sección en Lengua de Señas Uruguaya. Se muestra debajo del título."
+                hint="Video que explica esta sección en Lengua de Señas Uruguaya: subilo con «Subir video» (MP4 o WebM, hasta 40 MB) o pegá un enlace de YouTube. Se muestra debajo del título."
                 defaultValue={item.signVideoUrl ?? ''}
                 error={errors[n(i, 'signVideoUrl')]}
               />
+            )}
+            {isSection && (
+              <SubirVideoLsu campo={n(i, 'signVideoUrl')} etiqueta={`para la sección ${i + 1}`} />
             )}
             {!isSection && item.key !== 'name' && (
               <SelectField

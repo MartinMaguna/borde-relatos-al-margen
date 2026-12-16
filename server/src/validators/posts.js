@@ -39,10 +39,11 @@ const signVideoUrl = z
 
 /**
  * Video en lengua de señas de un apartado: de YouTube (forma canónica) o un
- * archivo alojado en el propio sitio (/lsu/como-postular.mp4). Un enlace
+ * archivo del propio sitio: en client/public (/lsu/como-postular.mp4) o subido
+ * desde el panel (/api/lsu-videos/<id>). Un enlace
  * completo al sitio se guarda como ruta.
  */
-const LOCAL_VIDEO = /^\/[a-z0-9][a-z0-9/_-]*\.(mp4|webm)$/i;
+const LOCAL_VIDEO = /^(\/[a-z0-9][a-z0-9/_-]*\.(mp4|webm)|\/api\/lsu-videos\/[a-f0-9]{24})$/i;
 const SITE_HOSTS = new Set(['relatosalmargen.org', 'www.relatosalmargen.org']);
 const lsuVideoUrl = z
   .string()

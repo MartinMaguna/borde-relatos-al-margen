@@ -206,4 +206,53 @@ describe('Formulario: enlaces de audio y lengua de señas', () => {
     expect(sent.audio).toBeNull();
     expect(sent.signVideoUrl).toBe('');
   });
+
+  test('videos por apartado: se sube el archivo en partes y su dirección queda en el enlace', async () => {
+    const ID = 'a'.repeat(24);
+    const calls = mockApi({
+      ...ME,
+      'POST /admin/lsu-videos': ok({ id: ID, partes: 2, parteBytes: 4 }, undefined),
+      [`PUT /admin/lsu-videos/${ID}/partes/0`]: ok({ n: 0 }),
+      [`PUT /admin/lsu-videos/${ID}/partes/1`]: ok({ n: 1 }),
+      [`POST /admin/lsu-videos/${ID}/listo`]: ok({ id: ID, url: `/api/lsu-videos/${ID}` }),
+      'POST /admin/posts': (body) => ok({ ...body, id: 'n1', slug: 'nuevo' }),
+      '/admin/posts?page=1&limit=10': ok([], { ...meta, total: 0 }),
+    });
+    await renderRoute('/panel/publicaciones/nueva');
+    const user = userEvent.setup();
+
+    const group = screen.getByRole('group', { name: 'Videos en lengua de señas por apartado' });
+    await user.click(within(group).getByRole('button', { name: 'Agregar un video' }));
+    await user.type(within(group).getByLabelText('Apartado del video 1'), 'Sobre la propuesta');
+    expect(within(group).getByText('Subir video').closest('button')).toHaveTextContent('Subir video para el video 1');
+    expect(group.querySelector('input[type="file"]')).toHaveAttribute('accept', 'video/mp4,video/webm,.mp4,.webm');
+
+    const archivo = new File(['12345678'], 'sobre.mp4', { type: 'video/mp4' });
+    await user.upload(group.querySelector('input[type="file"]'), archivo);
+    await within(group).findByText('Listo: se subió «sobre.mp4». Guardá la publicación para que aparezca.');
+    expect(within(group).getByLabelText('Enlace del video 1')).toHaveValue(`/api/lsu-videos/${ID}`);
+    const partes = calls.filter((c) => c.method === 'PUT');
+    expect(partes.map((c) => c.body.size)).toEqual([4, 4]);
+    expect(calls.find((c) => c.path === '/admin/lsu-videos').body).toEqual({ name: 'sobre.mp4', mime: 'video/mp4', size: 8 });
+
+    await user.type(screen.getByLabelText('Título'), 'Con videos');
+    await user.type(screen.getByLabelText('Autor o autora'), 'Ana');
+    await user.type(screen.getByLabelText('Texto'), '### Sobre la propuesta');
+    await user.click(screen.getByRole('button', { name: 'Guardar borrador' }));
+    await screen.findByText(/Se guardó el borrador/);
+    expect(calls.find((c) => c.path === '/admin/posts' && c.method === 'POST').body.sectionVideos).toEqual([
+      { section: 'Sobre la propuesta', url: `/api/lsu-videos/${ID}` },
+    ]);
+  });
+
+  test('un archivo .mov se rechaza con un mensaje claro, sin subir nada', async () => {
+    const calls = mockApi({ ...ME, '/admin/posts?page=1&limit=10': ok([], { ...meta, total: 0 }) });
+    await renderRoute('/panel/publicaciones/nueva');
+    const user = userEvent.setup({ applyAccept: false });
+    const group = screen.getByRole('group', { name: 'Videos en lengua de señas por apartado' });
+    await user.click(within(group).getByRole('button', { name: 'Agregar un video' }));
+    await user.upload(group.querySelector('input[type="file"]'), new File(['x'], 'a.mov', { type: 'video/quicktime' }));
+    expect(await within(group).findByRole('alert')).toHaveTextContent(/MP4 o WebM.*exportalo como MP4/);
+    expect(calls.some((c) => c.path.startsWith('/admin/lsu-videos'))).toBe(false);
+  });
 });
