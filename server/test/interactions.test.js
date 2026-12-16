@@ -256,6 +256,36 @@ describe('Formulario de postulación configurable', () => {
     assert.ok(malo.body.error.details.some((d) => d.field === 'applicationForm.items.1.signVideoUrl'));
   });
 
+  test('videos en lengua de señas por apartado: YouTube o archivo del sitio; otros enlaces se rechazan', async () => {
+    const c = await call({
+      sectionVideos: [
+        { section: 'Información destacada', url: '/lsu/informacion.mp4' },
+        { section: 'Sobre la propuesta', url: 'https://relatosalmargen.org/lsu/sobre-la-propuesta.mp4' },
+        { section: 'Formulario de postulación', url: 'https://youtu.be/dQw4w9WgXcQ' },
+      ],
+    });
+    const pub = (await request(app).get(`/api/posts/convocatorias/${c.slug}`)).body.data;
+    assert.deepEqual(pub.sectionVideos, [
+      { section: 'Información destacada', url: '/lsu/informacion.mp4' },
+      { section: 'Sobre la propuesta', url: '/lsu/sobre-la-propuesta.mp4' },
+      { section: 'Formulario de postulación', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+    ]);
+
+    // La sección del formulario también acepta un archivo del sitio.
+    const conArchivo = { ...form, items: [form.items[0], { key: 's-1', type: 'section', label: 'Contacto', signVideoUrl: '/lsu/x.mp4' }, ...form.items.slice(2)] };
+    const d = await call({ title: 'Con archivo', applicationForm: conArchivo });
+    const pubD = (await request(app).get(`/api/posts/convocatorias/${d.slug}`)).body.data;
+    assert.equal(pubD.applicationForm.items[1].signVideoUrl, '/lsu/x.mp4');
+
+    for (const url of ['https://otro.com/v.mp4', '/../secreto.mp4', 'javascript:alert(1)', '/lsu/x.exe']) {
+      const res = await agent.post('/api/admin/posts').send(
+        postData({ title: 'Malo', category: 'convocatorias', deadline: '2999-01-01', sectionVideos: [{ section: 'Algo', url }] }),
+      );
+      assert.equal(res.status, 400, url);
+      assert.ok(res.body.error.details.some((e) => e.field === 'sectionVideos.0.url'), url);
+    }
+  });
+
   test('no se puede guardar sin nombre o contacto, con elementos repetidos ni listas sin opciones', async () => {
     const res = await agent.post('/api/admin/posts').send(
       postData({

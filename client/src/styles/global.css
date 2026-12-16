@@ -2247,3 +2247,38 @@ main:focus {
   font-weight: 700;
   color: var(--sign-ink);
 }
+
+/* Videos en LSU de cada apartado de una publicación (debajo de su título). */
+.article-sign-video {
+  margin: var(--space-3) 0 var(--space-4);
+}
+.article-sign-video .video-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.application__section-video .video-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.article-section + .article-section {
+  margin-top: var(--space-3);
+}
+.section-video-row {
+  display: grid;
+  gap: 0 var(--space-3);
+  align-items: end;
+  margin-bottom: var(--space-3);
+}
+@media (min-width: 48rem) {
+  .section-video-row {
+    grid-template-columns: 1fr 1.4fr auto;
+  }
+  .section-video-row .button {
+    margin-bottom: var(--space-3);
+  }
+}

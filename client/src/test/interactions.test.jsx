@@ -580,7 +580,7 @@ describe('Postulaciones en talleres', () => {
     expect(within(group).getByLabelText(/Cierre de la inscripción/)).not.toHaveAttribute('aria-required');
     expect(screen.getByRole('group', { name: /Formulario de postulación/ })).toBeInTheDocument();
     // Cada sección tiene su video en lengua de señas (opcional); las preguntas, no.
-    expect(screen.getByRole('textbox', { name: /^Video en lengua de señas de la sección 1 \(YouTube\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /^Video en lengua de señas de la sección 1(?!\d)/ })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /^Video en lengua de señas de la sección 2 / })).toBeNull();
     expect(await axeViolations()).toEqual([]);
   });

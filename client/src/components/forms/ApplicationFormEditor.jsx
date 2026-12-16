@@ -185,11 +185,10 @@ export default function ApplicationFormEditor({ initial, errors = {} }) {
             {isSection && (
               <TextField
                 name={n(i, 'signVideoUrl')}
-                label={`Video en lengua de señas de la sección ${i + 1} (YouTube)`}
-                type="url"
+                label={`Video en lengua de señas de la sección ${i + 1}`}
                 optional
                 spellCheck={false}
-                hint="Enlace al video de YouTube que explica esta sección en Lengua de Señas Uruguaya. Se muestra debajo del título."
+                hint="Enlace de YouTube o archivo del sitio (por ejemplo, /lsu/video.mp4) que explica esta sección en Lengua de Señas Uruguaya. Se muestra debajo del título."
                 defaultValue={item.signVideoUrl ?? ''}
                 error={errors[n(i, 'signVideoUrl')]}
               />

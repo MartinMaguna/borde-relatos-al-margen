@@ -105,6 +105,46 @@ describe('Detalle con audio y lengua de señas', () => {
   });
 });
 
+describe('Videos en lengua de señas por apartado', () => {
+  test('cada video va debajo de su apartado: información destacada, títulos del texto y formulario', async () => {
+    const taller = {
+      ...withMedia,
+      slug: 'lab',
+      title: 'Laboratorio',
+      category: 'talleres',
+      audio: null,
+      signVideoId: null,
+      signVideoUrl: null,
+      highlightHtml: '<p>Marzo a junio.</p>',
+      bodyHtml: '<h3>Sobre la propuesta</h3><p>Texto A.</p><h3>¿Cómo postularte?</h3><p>Texto B.</p><h3>Otro</h3><p>Texto C.</p>',
+      sectionVideos: [
+        { section: 'Información destacada', url: '/lsu/informacion.mp4' },
+        { section: 'Sobre la propuesta', url: '/lsu/sobre-la-propuesta.mp4' },
+        { section: 'Cómo postularte', url: `https://www.youtube.com/watch?v=${VIDEO_ID}` },
+      ],
+    };
+    mockApi({ '/posts/talleres/lab': ok(taller) });
+    const { container } = await renderRoute('/talleres/lab');
+
+    const destacado = screen.getByRole('region', { name: 'Información destacada' });
+    expect(within(destacado).getByLabelText('«Información destacada» en Lengua de Señas Uruguaya')).toHaveAttribute('src', '/lsu/informacion.mp4');
+
+    const video = screen.getByLabelText('«Sobre la propuesta» en Lengua de Señas Uruguaya');
+    expect(video.tagName).toBe('VIDEO');
+    expect(video).toHaveAttribute('preload', 'metadata');
+    // Justo después de su título y antes del texto que sigue.
+    const titulo = screen.getByRole('heading', { name: 'Sobre la propuesta' });
+    expect(titulo.compareDocumentPosition(video) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(video.compareDocumentPosition(screen.getByText('Texto A.')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // Sin tildes ni signos: «Cómo postularte» coincide con «¿Cómo postularte?».
+    expect(screen.getByTitle('«¿Cómo postularte?» en Lengua de Señas Uruguaya (video de YouTube)')).toBeInTheDocument();
+    expect(container.querySelectorAll('video, iframe')).toHaveLength(3);
+    expect(screen.getByText('Texto C.')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+});
+
 describe('Formulario: enlaces de audio y lengua de señas', () => {
   const ME = { '/auth/me': ok({ user: { id: 'u1', name: 'Ed', email: 'e@x.test', role: 'editor' } }) };
 

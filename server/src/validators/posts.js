@@ -37,6 +37,36 @@ const signVideoUrl = z
     return canonicalYouTubeUrl(id);
   });
 
+/**
+ * Video en lengua de señas de un apartado: de YouTube (forma canónica) o un
+ * archivo alojado en el propio sitio (/lsu/como-postular.mp4). Un enlace
+ * completo al sitio se guarda como ruta.
+ */
+const LOCAL_VIDEO = /^\/[a-z0-9][a-z0-9/_-]*\.(mp4|webm)$/i;
+const SITE_HOSTS = new Set(['relatosalmargen.org', 'www.relatosalmargen.org']);
+const lsuVideoUrl = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    let ruta = value;
+    try {
+      const url = new URL(value);
+      if (url.protocol === 'https:' && SITE_HOSTS.has(url.hostname)) ruta = url.pathname;
+    } catch {
+      /* no es un enlace completo */
+    }
+    if (LOCAL_VIDEO.test(ruta) && !ruta.includes('//')) return ruta;
+    const id = youTubeId(value);
+    if (!id) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Tiene que ser un video de YouTube o un archivo del sitio, por ejemplo /lsu/video.mp4',
+      });
+      return z.NEVER;
+    }
+    return canonicalYouTubeUrl(id);
+  });
+
 // Formulario de postulación: secciones y preguntas, en orden (ver utils/applicationForm.js).
 const formItemSchema = z
   .object({
@@ -46,8 +76,8 @@ const formItemSchema = z
     hint: z.string().trim().max(500).default(''),
     required: z.boolean().default(false),
     options: z.array(z.string().trim().min(1).max(200)).max(40).default([]),
-    // Solo en las secciones: video de YouTube que la explica en lengua de señas.
-    signVideoUrl: emptyToUndefined(signVideoUrl.optional()),
+    // Solo en las secciones: video que la explica en lengua de señas.
+    signVideoUrl: emptyToUndefined(lsuVideoUrl.optional()),
   })
   .refine((item) => !['select', 'choice'].includes(item.type) || item.options.length >= 2, {
     path: ['options'],
@@ -132,6 +162,16 @@ export const postInputSchema = z
     image: imageSchema.nullable().default(null),
     audio: audioSchema.nullable().default(null),
     signVideoUrl: emptyToUndefined(signVideoUrl.nullable().optional()),
+    // Videos en lengua de señas por apartado: «Información destacada», un título del texto o «Formulario de postulación».
+    sectionVideos: z
+      .array(
+        z.object({
+          section: z.string({ error: 'Escribí el apartado' }).trim().min(1, 'Escribí el apartado').max(200),
+          url: lsuVideoUrl,
+        }),
+      )
+      .max(20, 'Hasta 20 videos por publicación')
+      .default([]),
     acceptsApplications: z.boolean().default(false),
     applicationForm: applicationFormSchema.nullable().default(null),
     status: z.enum(POST_STATUS).default('draft'),

@@ -5,6 +5,7 @@ import { useDocumentTitle } from '../../a11y/hooks.js';
 import ErrorSummary from '../../components/forms/ErrorSummary.jsx';
 import ImageField from '../../components/forms/ImageField.jsx';
 import MediaFields from '../../components/forms/MediaFields.jsx';
+import SectionVideosField, { sectionVideosFrom } from '../../components/forms/SectionVideosField.jsx';
 import MarkdownEditor from '../../components/forms/MarkdownEditor.jsx';
 import ChaptersField, { chaptersFrom } from '../../components/forms/ChaptersField.jsx';
 import ApplicationFormEditor, { applicationFormFrom } from '../../components/forms/ApplicationFormEditor.jsx';
@@ -46,6 +47,7 @@ function payloadFrom(form, status, previousApplicationForm) {
     // Sin enlace no hay audio. La API valida y normaliza el enlace.
     audio: get('audio.url') ? { url: get('audio.url'), label: get('audio.label') } : null,
     signVideoUrl: get('signVideoUrl'),
+    sectionVideos: sectionVideosFrom(form),
     acceptsApplications: form.get('acceptsApplications') === 'on',
     // Con el formulario desactivado, su configuración se conserva para cuando se vuelva a activar.
     applicationForm: form.has('applicationForm.intro') ? applicationFormFrom(form) : (previousApplicationForm ?? null),
@@ -277,6 +279,8 @@ export default function PostFormPage() {
         <ImageField initialUrl={post.image?.url ?? ''} initialAlt={post.image?.alt ?? ''} errors={fieldErrors} />
 
         <MediaFields post={post} errors={fieldErrors} />
+
+        <SectionVideosField post={post} errors={fieldErrors} />
 
         <TextField
           name="slug"

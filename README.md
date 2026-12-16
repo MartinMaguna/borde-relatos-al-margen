@@ -217,6 +217,7 @@ No ocupan espacio en Vercel ni en MongoDB: solo se guardan los enlaces.
 | `image` | `{ url, alt }` o `null`. `url`: una imagen subida (`/api/images/<id>`) o una dirección `https://…`. **`alt` es obligatorio** |
 | `audio` | `{ url, label }` o `null`. **Enlace** https directo a un archivo de audio alojado en otro sitio (`.mp3`, `.m4a`, `.ogg`, `.wav`…); no se sube nada. Los enlaces de Dropbox se pasan a directos. `label` por defecto: "Lectura en voz alta" |
 | `signVideoUrl` | Video de YouTube con la versión en **lengua de señas** (cualquier formato de enlace; se guarda como `youtube.com/watch?v=…`). La API agrega `signVideoId` para insertarlo |
+| `sectionVideos` | Videos en lengua de señas por apartado: `[{ section, url }]`. `section`: «Información destacada», «Formulario de postulación» o un título del texto (se compara sin tildes ni signos). `url`: YouTube o un archivo del sitio en `client/public` (por ejemplo `/lsu/como-postular.mp4`, con *faststart*). Cada video se muestra debajo de su apartado |
 | `status` | `draft` · `published`. `publishedAt` se registra la primera vez que se publica |
 | `deadline`, `basesUrl` | Solo convocatorias; `deadline` obligatorio. Una fecha sola (`2026-11-30`) vale hasta las 23:59 de ese día (UTC-3) |
 | `callStatus` | Calculado: `abierta` / `cerrada` según `deadline` |

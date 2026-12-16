@@ -65,6 +65,11 @@ const postSchema = new mongoose.Schema(
     audio: { type: audioSchema, default: null },
     // Versión en lengua de señas: video de YouTube (guardado en forma canónica).
     signVideoUrl: { type: String, trim: true, default: null },
+    // Videos en lengua de señas por apartado de la página (YouTube o archivo del sitio).
+    sectionVideos: {
+      type: [new mongoose.Schema({ section: String, url: String }, { _id: false })],
+      default: [],
+    },
     // Minutos de lectura estimados (≈200 palabras por minuto), calculados al guardar.
     readingMinutes: { type: Number, default: null },
     // Convocatorias y talleres: si se reciben postulaciones con el formulario del sitio.

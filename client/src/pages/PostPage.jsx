@@ -5,6 +5,7 @@ import { SIGN_SECTION_ID } from '../components/PostCard.jsx';
 import { SignLanguageIcon } from '../components/icons.jsx';
 import ArticleActions from '../components/ArticleActions.jsx';
 import ApplicationForm from '../components/ApplicationForm.jsx';
+import VideoLsu, { APARTADO_DESTACADO, claveApartado, videoDeApartado } from '../components/VideoLsu.jsx';
 import { useDocumentTitle } from '../a11y/hooks.js';
 import { formatDate } from '../lib/format.js';
 import { CATEGORY_BY_SLUG } from '../lib/site.js';
@@ -75,6 +76,48 @@ function Chapters({ post }) {
   );
 }
 
+/** Texto plano de un fragmento de HTML (para comparar títulos). */
+const textoDe = (html) =>
+  html
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+
+/**
+ * Texto de la publicación con los videos en lengua de señas de cada apartado:
+ * el video va justo debajo del título (h2–h4) al que corresponde. Sin videos,
+ * el texto se muestra entero, como siempre.
+ */
+function Cuerpo({ post }) {
+  const clase = `prose prose--${post.category}`;
+  const videos = post.sectionVideos ?? [];
+  if (videos.length === 0) return <div className={clase} dangerouslySetInnerHTML={{ __html: post.bodyHtml }} />;
+
+  const claves = new Map(videos.map((v) => [claveApartado(v.section), v.url]));
+  const partes = [];
+  const titulo = /<h([2-4])[^>]*>([\s\S]*?)<\/h\1>/g;
+  let desde = 0;
+  let m;
+  while ((m = titulo.exec(post.bodyHtml))) {
+    const url = claves.get(claveApartado(textoDe(m[2])));
+    if (!url) continue;
+    const hasta = m.index + m[0].length;
+    partes.push({ html: post.bodyHtml.slice(desde, hasta), video: url, apartado: textoDe(m[2]) });
+    desde = hasta;
+  }
+  partes.push({ html: post.bodyHtml.slice(desde) });
+
+  return partes.map((p, i) => (
+    <div key={i} className="article-section">
+      {p.html.trim() && <div className={clase} dangerouslySetInnerHTML={{ __html: p.html }} />}
+      {p.video && <VideoLsu url={p.video} apartado={p.apartado} className="article-sign-video" />}
+    </div>
+  ));
+}
+
 /** Detalle de una publicación, pensado para lectura prolongada. */
 export default function PostPage() {
   const { post } = useLoaderData();
@@ -116,6 +159,9 @@ export default function PostPage() {
             </h2>
             {/* HTML generado y sanitizado en el servidor a partir del Markdown. */}
             <div className="prose" dangerouslySetInnerHTML={{ __html: post.highlightHtml }} />
+            {videoDeApartado(post, APARTADO_DESTACADO) && (
+              <VideoLsu url={videoDeApartado(post, APARTADO_DESTACADO)} apartado={APARTADO_DESTACADO} className="article-sign-video" />
+            )}
           </section>
         )}
 
@@ -186,7 +232,7 @@ export default function PostPage() {
         )}
 
         {/* HTML generado y sanitizado en el servidor a partir del Markdown (sin scripts ni atributos peligrosos). */}
-        {post.bodyHtml && <div className={`prose prose--${post.category}`} dangerouslySetInnerHTML={{ __html: post.bodyHtml }} />}
+        {post.bodyHtml && <Cuerpo post={post} />}
 
         {post.chapters?.length > 0 && <Chapters post={post} />}
 

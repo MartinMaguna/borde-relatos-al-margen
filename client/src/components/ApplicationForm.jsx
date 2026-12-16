@@ -7,44 +7,11 @@ import { Fieldset, RadioGroup, SelectField, TextArea, TextField, fieldId } from 
 import { errorsByField, errorsFromApi } from './forms/errors.js';
 import { formatDate } from '../lib/format.js';
 import { questionsOf, resolveApplicationForm } from '../lib/applicationForm.js';
-import { SignLanguageIcon } from './icons.jsx';
+import VideoLsu, { APARTADO_FORMULARIO, videoDeApartado } from './VideoLsu.jsx';
 
 const prefixed = (errors) => errors.map((e) => (e.field ? { ...e, field: `application.${e.field}` } : e));
 const fieldName = (key) => `application.answers.${key}`;
 
-/** Id del video de YouTube (la API lo guarda como https://www.youtube.com/watch?v=ID). */
-function youTubeIdDe(url) {
-  try {
-    const id = new URL(url).searchParams.get('v');
-    return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Video que explica una sección del formulario en Lengua de Señas Uruguaya. */
-function VideoDeSeccion({ url, seccion }) {
-  const id = youTubeIdDe(url);
-  if (!id) return null;
-  return (
-    <div className="application__section-video">
-      <p className="application__section-video-title">
-        <SignLanguageIcon /> Lengua de Señas Uruguaya
-      </p>
-      <div className="video-frame">
-        {/* youtube-nocookie: YouTube no guarda cookies de seguimiento hasta que se reproduce el video. */}
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${id}`}
-          title={`«${seccion}» en Lengua de Señas Uruguaya (video de YouTube)`}
-          loading="lazy"
-          allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
-      </div>
-    </div>
-  );
-}
 
 /** Atributos propios de cada tipo de respuesta. */
 const INPUT_PROPS = {
@@ -188,6 +155,9 @@ export default function ApplicationForm({ post }) {
   return (
     <section className="application" aria-labelledby="postular">
       <h2 id="postular">Postulate</h2>
+      {videoDeApartado(post, APARTADO_FORMULARIO) && (
+        <VideoLsu url={videoDeApartado(post, APARTADO_FORMULARIO)} apartado="Postulate" className="article-sign-video" />
+      )}
 
       {done ? (
         <div className="notice notice--success" tabIndex={-1} ref={doneRef}>
@@ -207,7 +177,7 @@ export default function ApplicationForm({ post }) {
                 <div key={item.key} className="application__section">
                   <h3 className="application__section-title">{item.label}</h3>
                   {item.hint && <p className="application__section-text">{item.hint}</p>}
-                  {item.signVideoUrl && <VideoDeSeccion url={item.signVideoUrl} seccion={item.label} />}
+                  {item.signVideoUrl && <VideoLsu url={item.signVideoUrl} apartado={item.label} />}
                 </div>
               ) : (
                 <Question key={item.key} item={item} error={fieldErrors[fieldName(item.key)]} errors={fieldErrors} />
