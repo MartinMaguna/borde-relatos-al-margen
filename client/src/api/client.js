@@ -19,6 +19,14 @@ const TIMEOUT_MS = 20_000;
  * porque cliente y API comparten origen.
  */
 export async function api(path, { method = 'GET', body, signal, timeoutMs = TIMEOUT_MS } = {}) {
+  // Datos que index.html ya pidió mientras se bajaba el código: se usan una sola vez.
+  const previa = method === 'GET' ? globalThis.__previas?.[path] : undefined;
+  if (previa) {
+    delete globalThis.__previas[path];
+    const json = await previa;
+    signal?.throwIfAborted();
+    if (json?.ok) return { data: json.data, meta: json.meta }; // si falló, se pide de nuevo
+  }
   const timeout = AbortSignal.timeout(timeoutMs);
   const isForm = body instanceof FormData;
   // Blob: una parte de un archivo (subida de videos), se manda tal cual.

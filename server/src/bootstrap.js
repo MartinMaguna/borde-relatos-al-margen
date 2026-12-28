@@ -1,10 +1,11 @@
 import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
 import { z } from 'zod';
 import { User } from './models/User.js';
 import { Page } from './models/Page.js';
 import { Post } from './models/Post.js';
-import { renameBrandOnce } from './migrations/renameBrand.js';
-import { rerenderMarkdownOnce } from './migrations/rerenderMarkdown.js';
+import { MIGRATION_ID as RENAME_ID, renameBrandOnce } from './migrations/renameBrand.js';
+import { MIGRATION_ID as RERENDER_ID, rerenderMarkdownOnce } from './migrations/rerenderMarkdown.js';
 
 export const DEFAULT_ABOUT = {
   title: 'Acerca de Relatos al margen',
@@ -16,6 +17,17 @@ const editorEnv = z.object({
   SEED_EDITOR_EMAIL: z.string().trim().toLowerCase().pipe(z.email()),
   SEED_EDITOR_PASSWORD: z.string().min(12),
 });
+
+/** ¿Ya está todo hecho? Una sola ronda de consultas en paralelo: es lo normal en cada arranque. */
+async function yaEstaListo() {
+  const [usuario, sinTiempo, acerca, hechas] = await Promise.all([
+    User.exists({}),
+    Post.exists({ readingMinutes: null }),
+    Page.exists({ slug: 'acerca' }),
+    mongoose.connection.collection('migrations').countDocuments({ _id: { $in: [RENAME_ID, RERENDER_ID] } }),
+  ]);
+  return Boolean(usuario && !sinTiempo && acerca && hechas === 2);
+}
 
 /**
  * Datos mínimos para que el sitio funcione, al arrancar la API:
@@ -29,6 +41,7 @@ const editorEnv = z.object({
  * Es idempotente y no bloquea el arranque: si algo falla, solo lo registra.
  */
 export async function ensureInitialData({ env = process.env, log = console } = {}) {
+  if (await yaEstaListo()) return;
   let editorId;
 
   if (!(await User.exists({}))) {

@@ -16,9 +16,12 @@ function prepare() {
     // en lugar de fallar al cargarse.
     const { env } = await import('./config/env.js');
     const { connectDB } = await import('./config/db.js');
-    const { createApp } = await import('./app.js');
-    const { ensureInitialData } = await import('./bootstrap.js');
-    await connectDB(env.MONGODB_URI, env.MONGODB_DB_NAME);
+    // Se conecta a la base mientras se carga el resto del código: el arranque es más corto.
+    const [{ createApp }, { ensureInitialData }] = await Promise.all([
+      import('./app.js'),
+      import('./bootstrap.js'),
+      connectDB(env.MONGODB_URI, env.MONGODB_DB_NAME),
+    ]);
     // Primer editor y página "Acerca" si faltan. Un fallo acá no impide atender.
     await ensureInitialData().catch((err) => console.error('⚠️  No se pudieron crear los datos iniciales:', err.message));
     return createApp();

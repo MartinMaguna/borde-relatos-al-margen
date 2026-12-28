@@ -18,6 +18,7 @@ import { adminSettingsRouter, publicSettingsRouter } from './routes/settings.js'
 import { adminVersesRouter, createVersesRouter } from './routes/verses.js';
 import { adminVideosRouter, createVideosRouter } from './routes/videos.js';
 import { adminLsuVideosRouter, lsuVideosRouter } from './routes/lsuVideos.js';
+import { borrarCacheAlGuardar, cachePublica } from './middleware/cachePublica.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 
@@ -42,6 +43,7 @@ export function createApp() {
   if (env.NODE_ENV !== 'test') app.use(morgan(env.isProduction ? 'combined' : 'dev'));
 
   // Las respuestas de la API no se cachean en el navegador ni en proxies intermedios.
+  // Las lecturas públicas sí se guardan en la red de Vercel (ver middleware/cachePublica.js).
   app.use('/api', (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
@@ -50,12 +52,12 @@ export function createApp() {
   // Públicas
   app.use('/api/health', healthRouter);
   app.use('/api/auth', createAuthRouter());
-  app.use('/api/posts', postsRouter);
+  app.use('/api/posts', cachePublica, postsRouter);
   app.use('/api/posts', createPublicInteractionsRouter());
-  app.use('/api/pages', publicPagesRouter);
+  app.use('/api/pages', cachePublica, publicPagesRouter);
   app.use('/api/images', publicImagesRouter);
-  app.use('/api/supporters', publicSupportersRouter);
-  app.use('/api/settings', publicSettingsRouter);
+  app.use('/api/supporters', cachePublica, publicSupportersRouter);
+  app.use('/api/settings', cachePublica, publicSettingsRouter);
   app.use('/api/contact', createContactRouter());
   app.use('/api/verses', createVersesRouter());
   app.use('/api/videos', createVideosRouter());
@@ -63,6 +65,8 @@ export function createApp() {
 
   // Panel del editor: todo lo que cuelga de /api/admin exige sesión y rol.
   app.use('/api/admin', requireAuth, requireRole('editor'));
+  // Lo que cambia el sitio público renueva la caché al guardarse.
+  app.use(['/api/admin/posts', '/api/admin/pages', '/api/admin/supporters', '/api/admin/settings'], borrarCacheAlGuardar());
   app.use('/api/admin/posts', adminPostsRouter);
   app.use('/api/admin/pages', adminPagesRouter);
   app.use('/api/admin/images', adminImagesRouter);

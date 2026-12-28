@@ -383,3 +383,9 @@ Ver [docs/accesibilidad.md](docs/accesibilidad.md).
 - Formulario de postulación: cada sección puede llevar un video de YouTube que la explica en Lengua de Señas Uruguaya.
 - `/escribamos-entonces`: poesía colectiva. Moderación en el panel → Versos.
 - Prompt, puesta en marcha y verificación: [docs/obra-escribamos.md](docs/obra-escribamos.md).
+
+## Velocidad de carga
+
+- **Lecturas públicas en la red de Vercel** (`server/src/middleware/cachePublica.js`): ajustes, publicaciones, páginas y logos se responden con la última copia (60 s fresca; hasta 24 h más mientras se renueva por detrás, sin pasar nunca de la próxima apertura o cierre). Al guardar en el panel la copia se borra. El navegador no guarda nada.
+- **Pantalla de inicio** (`client/index.html`, `client/src/lib/inicio.js`): se ve al instante y se va cuando la primera vista tiene sus datos. El mismo `index.html` pide esos datos mientras se baja el código.
+- **Código aparte**: el panel (`client/src/routes/panel.js`) y las páginas de la obra se descargan recién al entrar.

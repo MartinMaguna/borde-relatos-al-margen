@@ -5,12 +5,78 @@
     <!-- Sin maximum-scale ni user-scalable=no: el zoom tiene que estar siempre permitido. -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Relatos al margen: poesía, cuentos, talleres y convocatorias." />
+    <meta name="description" content="Relatos al margen: laboratorio, relatos, poesía y convocatorias." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Relatos al margen</title>
+    <!-- Pide los datos de la primera vista mientras se baja el código (los usa src/api/client.js). -->
+    <script>
+      (function () {
+        var ruta = location.pathname.replace(/\/+$/, '');
+        if (/^\/(panel|sala|monitor|escribamos-entonces)(\/|$)/.test(ruta)) return;
+        var pedidos = ['/settings'];
+        if (!ruta) pedidos.push('/posts/latest?perCategory=3');
+        else if (/^\/(poesia|cuentos|talleres|convocatorias)\/[^/]+$/.test(ruta)) pedidos.push('/posts' + ruta);
+        window.__previas = {};
+        pedidos.forEach(function (p) {
+          window.__previas[p] = fetch('/api' + p)
+            .then(function (r) { return r.json(); })
+            .catch(function () { return null; });
+        });
+      })();
+    </script>
+    <!-- Pantalla de inicio: estilos acá para que se vea al instante. Los colores son los de global.css. -->
+    <style>
+      .inicio { --fondo: #eeedf3; --tinta: #16122b; --linea: #cfccdb; --indigo: #2f2a8c; --violeta: #5b2a9a; --magenta: #a51f6e; --coral: #e5533d; --naranja: #f39a2e;
+        position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 1.75rem; padding: 1.5rem;
+        background: var(--fondo); color: var(--tinta); transition: opacity 0.3s ease; }
+      @media (prefers-color-scheme: dark) {
+        .inicio { --fondo: #120f22; --tinta: #f2f0f8; --linea: #2e2950; --indigo: #8f88ff; --violeta: #b78cf0; --magenta: #ff7cc0; --coral: #ff8a6e; --naranja: #ffb45c; }
+      }
+      .inicio--fin { opacity: 0; pointer-events: none; }
+      .inicio svg { width: min(17rem, 62vw); height: auto; overflow: visible; }
+      .inicio__nombre { margin: 0; text-align: center; font: 800 clamp(2.25rem, 1.5rem + 4vw, 4rem) / 1 Archivo, 'Helvetica Neue', Arial, sans-serif; letter-spacing: -0.02em; }
+      .inicio__barra { width: min(12rem, 50vw); height: 4px; border-radius: 4px; overflow: hidden; background: var(--linea); }
+      .inicio__barra::before { content: ''; display: block; width: 45%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--indigo), var(--magenta), var(--naranja)); }
+      .inicio__leer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      @media (prefers-reduced-motion: no-preference) {
+        .inicio svg * { transform-box: fill-box; transform-origin: center; }
+        .inicio__sol { animation: inicio-flotar 5s ease-in-out infinite alternate; }
+        .inicio__punto { animation: inicio-flotar 3.5s ease-in-out infinite alternate-reverse; }
+        .inicio__onda { animation: inicio-onda 3s ease-in-out infinite alternate; }
+        .inicio__onda--2 { animation-delay: -1.5s; }
+        .inicio__anillo { animation: inicio-orbita 4s ease-in-out infinite alternate; }
+        .inicio__barra::before { animation: inicio-barra 1.4s ease-in-out infinite; }
+      }
+      @media (prefers-reduced-motion: reduce) { .inicio { transition: none; } .inicio__barra::before { width: 100%; } }
+      @keyframes inicio-flotar { from { transform: translateY(-5px); } to { transform: translateY(7px); } }
+      @keyframes inicio-onda { from { transform: scale(0.94); } to { transform: scale(1.06); } }
+      @keyframes inicio-orbita { from { transform: translate(-6px, 4px); } to { transform: translate(24px, -20px); } }
+      @keyframes inicio-barra { from { transform: translateX(-100%); } to { transform: translateX(225%); } }
+    </style>
   </head>
   <body>
-    <noscript>Este sitio necesita JavaScript activado para funcionar.</noscript>
+    <noscript><style>.inicio { display: none; }</style>Este sitio necesita JavaScript activado para funcionar.</noscript>
+    <div id="inicio" class="inicio">
+      <!-- La misma composición de la portada (components/GeometricArt.jsx), en movimiento. -->
+      <svg viewBox="0 0 340 290" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="inicio-degradado" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style="stop-color: var(--indigo)" />
+            <stop offset="0.38" style="stop-color: var(--violeta)" />
+            <stop offset="0.72" style="stop-color: var(--magenta)" />
+            <stop offset="1" style="stop-color: var(--naranja)" />
+          </linearGradient>
+        </defs>
+        <circle class="inicio__punto" cx="63" cy="68" r="16.5" style="fill: var(--indigo)" />
+        <circle class="inicio__sol" cx="239" cy="90" r="81" fill="url(#inicio-degradado)" />
+        <circle class="inicio__onda" cx="97" cy="199" r="78" fill="none" style="stroke: var(--linea)" stroke-width="1.5" />
+        <circle class="inicio__onda inicio__onda--2" cx="97" cy="199" r="55" fill="none" style="stroke: var(--linea)" stroke-width="1.5" />
+        <circle class="inicio__anillo" cx="86" cy="214" r="19" fill="none" style="stroke: var(--coral)" stroke-width="2.5" />
+      </svg>
+      <p class="inicio__nombre" aria-hidden="true">Relatos al margen</p>
+      <div class="inicio__barra" aria-hidden="true"></div>
+      <p class="inicio__leer" role="status">Cargando Relatos al margen…</p>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
