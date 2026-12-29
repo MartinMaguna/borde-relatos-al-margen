@@ -1760,26 +1760,13 @@ main:focus {
   justify-self: end;
 }
 
-/* La imagen en un círculo, con el medio disco coral de la composición detrás. */
+/* La imagen en un círculo (sin el disco naranja detrás: el equipo lo sacó del diseño). */
 .call-banner__visual {
   position: relative;
   aspect-ratio: 1;
 }
 
-.call-banner__visual::after {
-  content: '';
-  position: absolute;
-  right: -8%;
-  bottom: -4%;
-  width: 55%;
-  aspect-ratio: 2 / 1;
-  border-radius: 999px 999px 0 0;
-  background: var(--coral);
-}
-
 .call-banner__image {
-  position: relative;
-  z-index: 1;
   width: 100%;
   height: 100%;
   max-width: none;
