@@ -32,6 +32,8 @@ export default function HomePage() {
         const headingId = `seccion-${category.slug}`;
         // Talleres y convocatorias: cada uno a todo el ancho, con el formato de la portada.
         const isCalls = Boolean(category.banner);
+        // Laboratorio: hay uno solo, así que en lugar de «Ver todos» se invita a postularse (si la inscripción está abierta).
+        const abierto = category.slug === 'talleres' && posts.find((p) => p.acceptsApplications && p.callStatus === 'abierta');
         // Convocatorias: la sección se muestra solo si hay alguna abierta o por abrir (la API ya filtra las cerradas).
         if (category.slug === 'convocatorias' && !posts.length) return null;
         return (
@@ -51,9 +53,18 @@ export default function HomePage() {
               <p className="muted notice--multiline">{settings.empty[category.slug] || category.empty}</p>
             )}
             {/* Después de las publicaciones: primero se ve qué hay, después cómo seguir. */}
-            <p className="section__more">
-              <Link to={`/${category.slug}`}>{category.seeAll}</Link>
-            </p>
+            {category.slug !== 'talleres' && (
+              <p className="section__more">
+                <Link to={`/${category.slug}`}>{category.seeAll}</Link>
+              </p>
+            )}
+            {abierto && (
+              <p className="section__more">
+                <Link className="button button--postulate" to={`/${abierto.category}/${abierto.slug}#postular`}>
+                  Postulate <span className="visually-hidden">a {category.label}: {abierto.title}</span>
+                </Link>
+              </p>
+            )}
           </section>
         );
       })}

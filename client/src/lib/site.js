@@ -28,7 +28,6 @@ export const CATEGORIES = [
     slug: 'talleres',
     label: 'Laboratorio',
     intro: '',
-    seeAll: 'Ver todos los laboratorios',
     empty: 'Por ahora no hay laboratorios anunciados.',
     banner: true, // a todo el ancho, con el formato de la portada
   },

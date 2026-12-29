@@ -72,6 +72,7 @@ export default function ApplicationFormEditor({ initial, errors = {} }) {
       required: CORE_KEYS.includes(it.key) ? true : (el(i, 'required')?.checked ?? it.required),
       options: el(i, 'options') ? splitOptions(el(i, 'options').value) : it.options,
       signVideoUrl: el(i, 'signVideoUrl')?.value ?? it.signVideoUrl,
+      phoneVideoUrl: el(i, 'phoneVideoUrl')?.value ?? it.phoneVideoUrl,
     }));
   }
 
@@ -154,6 +155,16 @@ export default function ApplicationFormEditor({ initial, errors = {} }) {
         error={errors['applicationForm.privacyText']}
       />
 
+      <VideoField
+        key={`${version}-consent-video`}
+        name="applicationForm.consentVideoUrl"
+        label="Video en lengua de señas de la confirmación y el envío"
+        hint="Se muestra antes de la casilla de confirmación."
+        etiqueta="para la confirmación"
+        value={form.consentVideoUrl}
+        error={errors['applicationForm.consentVideoUrl']}
+      />
+
       <h2 className="fieldset__subtitle">Secciones y preguntas</h2>
       {items.map((item, i) => {
         const core = CORE_KEYS.includes(item.key);
@@ -183,19 +194,23 @@ export default function ApplicationFormEditor({ initial, errors = {} }) {
               defaultValue={item.hint}
               error={errors[n(i, 'hint')]}
             />
-            {isSection && (
-              <TextField
-                name={n(i, 'signVideoUrl')}
-                label={`Video en lengua de señas de la sección ${i + 1}`}
-                optional
-                spellCheck={false}
-                hint="Video que explica esta sección en Lengua de Señas Uruguaya: subilo con «Subir video» (MP4 o WebM, hasta 40 MB) o pegá un enlace de YouTube. Se muestra debajo del título."
-                defaultValue={item.signVideoUrl ?? ''}
-                error={errors[n(i, 'signVideoUrl')]}
+            <VideoField
+              name={n(i, 'signVideoUrl')}
+              label={`Video en lengua de señas ${position}`}
+              hint={`Subilo con «Subir video» (MP4 o WebM, hasta 40 MB) o pegá un enlace de YouTube. Se muestra debajo ${isSection ? 'del título' : 'de la pregunta'}.`}
+              etiqueta={`para la ${isSection ? 'sección' : 'pregunta'} ${i + 1}`}
+              value={item.signVideoUrl}
+              error={errors[n(i, 'signVideoUrl')]}
+            />
+            {item.type === 'contact' && (
+              <VideoField
+                name={n(i, 'phoneVideoUrl')}
+                label={`Video en lengua de señas del número de teléfono (pregunta ${i + 1})`}
+                hint="Se muestra debajo de «Número de teléfono»."
+                etiqueta={`para el teléfono de la pregunta ${i + 1}`}
+                value={item.phoneVideoUrl}
+                error={errors[n(i, 'phoneVideoUrl')]}
               />
-            )}
-            {isSection && (
-              <SubirVideoLsu campo={n(i, 'signVideoUrl')} etiqueta={`para la sección ${i + 1}`} />
             )}
             {!isSection && item.key !== 'name' && (
               <SelectField
@@ -279,6 +294,16 @@ export default function ApplicationFormEditor({ initial, errors = {} }) {
   );
 }
 
+/** Enlace a un video en lengua de señas, con su botón para subirlo. */
+function VideoField({ name, label, hint, etiqueta, value, error }) {
+  return (
+    <>
+      <TextField name={name} label={label} optional spellCheck={false} hint={hint} defaultValue={value ?? ''} error={error} />
+      <SubirVideoLsu campo={name} etiqueta={etiqueta} />
+    </>
+  );
+}
+
 const splitOptions = (text) =>
   text
     .split('\n')
@@ -299,13 +324,15 @@ export function applicationFormFrom(form) {
       hint: get(n(i, 'hint')),
       required: CORE_KEYS.includes(key) || form.get(n(i, 'required')) === 'on',
       options: hasOptions(type) ? splitOptions(String(form.get(n(i, 'options')) ?? '')) : [],
-      ...(type === 'section' && get(n(i, 'signVideoUrl')) && { signVideoUrl: get(n(i, 'signVideoUrl')) }),
+      ...(get(n(i, 'signVideoUrl')) && { signVideoUrl: get(n(i, 'signVideoUrl')) }),
+      ...(get(n(i, 'phoneVideoUrl')) && { phoneVideoUrl: get(n(i, 'phoneVideoUrl')) }),
     });
   }
   return {
     intro: get('applicationForm.intro'),
     consentText: get('applicationForm.consentText'),
     privacyText: get('applicationForm.privacyText'),
+    ...(get('applicationForm.consentVideoUrl') && { consentVideoUrl: get('applicationForm.consentVideoUrl') }),
     items,
   };
 }

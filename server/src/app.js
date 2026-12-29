@@ -18,6 +18,7 @@ import { adminSettingsRouter, publicSettingsRouter } from './routes/settings.js'
 import { adminVersesRouter, createVersesRouter } from './routes/verses.js';
 import { adminVideosRouter, createVideosRouter } from './routes/videos.js';
 import { adminLsuVideosRouter, lsuVideosRouter } from './routes/lsuVideos.js';
+import { lecturaDePostRouter, lecturasRouter } from './routes/lecturas.js';
 import { borrarCacheAlGuardar, cachePublica } from './middleware/cachePublica.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { notFound, errorHandler } from './middleware/errors.js';
@@ -53,6 +54,7 @@ export function createApp() {
   app.use('/api/health', healthRouter);
   app.use('/api/auth', createAuthRouter());
   app.use('/api/posts', cachePublica, postsRouter);
+  app.use('/api/posts', cachePublica, lecturaDePostRouter);
   app.use('/api/posts', createPublicInteractionsRouter());
   app.use('/api/pages', cachePublica, publicPagesRouter);
   app.use('/api/images', publicImagesRouter);
@@ -62,6 +64,7 @@ export function createApp() {
   app.use('/api/verses', createVersesRouter());
   app.use('/api/videos', createVideosRouter());
   app.use('/api/lsu-videos', lsuVideosRouter);
+  app.use('/api/lecturas', lecturasRouter);
 
   // Panel del editor: todo lo que cuelga de /api/admin exige sesión y rol.
   app.use('/api/admin', requireAuth, requireRole('editor'));

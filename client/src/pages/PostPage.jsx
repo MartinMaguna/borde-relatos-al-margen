@@ -3,9 +3,10 @@ import Breadcrumbs from '../components/Breadcrumbs.jsx';
 import { CallStatus, PostMeta } from '../components/PostMeta.jsx';
 import { SIGN_SECTION_ID } from '../components/PostCard.jsx';
 import { SignLanguageIcon } from '../components/icons.jsx';
+import EscucharPagina, { seLee } from '../components/EscucharPagina.jsx';
 import ArticleActions from '../components/ArticleActions.jsx';
 import ApplicationForm from '../components/ApplicationForm.jsx';
-import VideoLsu, { APARTADO_DESTACADO, claveApartado, videoDeApartado } from '../components/VideoLsu.jsx';
+import VideoLsu, { APARTADO_DESTACADO, APARTADO_INSCRIPCION, claveApartado, videoDeApartado } from '../components/VideoLsu.jsx';
 import { useDocumentTitle } from '../a11y/hooks.js';
 import { formatDate } from '../lib/format.js';
 import { CATEGORY_BY_SLUG } from '../lib/site.js';
@@ -149,6 +150,8 @@ export default function PostPage() {
           <ArticleActions post={post} />
         </header>
 
+        {seLee(post) && <EscucharPagina key={post.id} post={post} />}
+
         <PostMedia post={post} />
 
         {/* Talleres: lo más importante, en un recuadro antes del texto. Región con nombre para encontrarla con el lector. */}
@@ -228,6 +231,9 @@ export default function PostPage() {
                 </>
               )}
             </dl>
+            {videoDeApartado(post, APARTADO_INSCRIPCION) && (
+              <VideoLsu url={videoDeApartado(post, APARTADO_INSCRIPCION)} apartado={APARTADO_INSCRIPCION} className="article-sign-video" />
+            )}
           </section>
         )}
 

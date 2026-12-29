@@ -65,6 +65,7 @@ export function claveApartado(texto) {
 /** Nombres fijos de los apartados que no son títulos del texto. */
 export const APARTADO_DESTACADO = 'Información destacada';
 export const APARTADO_FORMULARIO = 'Formulario de postulación';
+export const APARTADO_INSCRIPCION = 'Inscripción';
 
 /** Busca el video de un apartado entre los que tiene la publicación. */
 export function videoDeApartado(post, apartado) {

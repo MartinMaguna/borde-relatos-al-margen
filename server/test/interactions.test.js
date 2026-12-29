@@ -228,20 +228,25 @@ describe('Formulario de postulación configurable', () => {
     assert.match(row, /"Ana","ana@ejemplo.com","Cordón",""$/);
   });
 
-  test('cada sección puede tener su video en lengua de señas (YouTube), guardado en forma canónica', async () => {
+  test('cada sección y cada pregunta puede tener su video en lengua de señas (YouTube), guardado en forma canónica', async () => {
     const conVideo = {
       ...form,
       items: [
         form.items[0],
         { key: 's-1', type: 'section', label: 'Contacto', signVideoUrl: 'https://youtu.be/dQw4w9WgXcQ' },
-        { ...form.items[2], signVideoUrl: 'https://youtu.be/dQw4w9WgXcQ' }, // en una pregunta no se guarda
+        { ...form.items[2], signVideoUrl: 'https://youtu.be/dQw4w9WgXcQ', phoneVideoUrl: '/lsu/telefono.mp4' },
         ...form.items.slice(3),
       ],
+      consentVideoUrl: '/lsu/envio.mp4',
     };
     const c = await call({ applicationForm: conVideo });
     const pub = (await request(app).get(`/api/posts/convocatorias/${c.slug}`)).body.data;
     assert.equal(pub.applicationForm.items[1].signVideoUrl, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-    assert.equal(pub.applicationForm.items[2].signVideoUrl, undefined);
+    assert.equal(pub.applicationForm.items[2].signVideoUrl, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    // El del teléfono, solo en «Medio de contacto».
+    assert.equal(pub.applicationForm.items[2].phoneVideoUrl, form.items[2].type === 'contact' ? '/lsu/telefono.mp4' : undefined);
+    assert.equal(pub.applicationForm.items[0].signVideoUrl, undefined);
+    assert.equal(pub.applicationForm.consentVideoUrl, '/lsu/envio.mp4');
 
     const malo = await agent.post('/api/admin/posts').send(
       postData({

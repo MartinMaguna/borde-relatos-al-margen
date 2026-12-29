@@ -2289,3 +2289,40 @@ main:focus {
 .subir-video .field__error {
   margin-top: var(--space-1);
 }
+
+/* ---------- Escuchar la página ---------- */
+.escuchar {
+  margin: 0 0 var(--space-5);
+}
+.escuchar__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.escuchar__parte {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.escuchar .field__error {
+  margin-top: var(--space-2);
+}
+
+/* Portada: invitación a postularse. */
+.button--postulate {
+  min-height: 3.25rem;
+  padding: var(--space-3) var(--space-5);
+  font-size: 1.25rem;
+}
+
+.button[aria-disabled='true'] {
+  color: var(--ink-muted);
+  border-style: dashed;
+  cursor: default;
+}
+
+/* Video de una pregunta, entre su aclaración y el campo. */
+.field .application__section-video,
+.fieldset .application__section-video {
+  margin: var(--space-2) 0 var(--space-3);
+}

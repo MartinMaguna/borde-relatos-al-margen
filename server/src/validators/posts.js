@@ -77,20 +77,28 @@ const formItemSchema = z
     hint: z.string().trim().max(500).default(''),
     required: z.boolean().default(false),
     options: z.array(z.string().trim().min(1).max(200)).max(40).default([]),
-    // Solo en las secciones: video que la explica en lengua de señas.
+    // Video que explica la sección o la pregunta en lengua de señas.
     signVideoUrl: emptyToUndefined(lsuVideoUrl.optional()),
+    // Solo en «Medio de contacto»: el video del número de teléfono.
+    phoneVideoUrl: emptyToUndefined(lsuVideoUrl.optional()),
   })
   .refine((item) => !['select', 'choice'].includes(item.type) || item.options.length >= 2, {
     path: ['options'],
     message: 'Escribí al menos dos opciones, una por línea',
     when: () => true,
   })
-  .transform(({ signVideoUrl: video, ...item }) => (item.type === 'section' && video ? { ...item, signVideoUrl: video } : item));
+  .transform(({ signVideoUrl: video, phoneVideoUrl: telefono, ...item }) => ({
+    ...item,
+    ...(video && { signVideoUrl: video }),
+    ...(telefono && item.type === 'contact' && { phoneVideoUrl: telefono }),
+  }));
 
 const applicationFormSchema = z.object({
   intro: z.string().trim().max(2000, 'La introducción admite hasta 2000 caracteres').default(''),
   consentText: z.string().trim().max(500).default(''),
   privacyText: z.string().trim().max(3000).default(''),
+  // Video en lengua de señas de la confirmación final y el envío.
+  consentVideoUrl: emptyToUndefined(lsuVideoUrl.optional()),
   items: z
     .array(formItemSchema)
     .max(60, 'Hasta 60 elementos')

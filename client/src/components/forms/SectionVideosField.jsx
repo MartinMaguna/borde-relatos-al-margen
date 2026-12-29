@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Fieldset, TextField } from './fields.jsx';
-import { APARTADO_DESTACADO, APARTADO_FORMULARIO } from '../VideoLsu.jsx';
+import { APARTADO_DESTACADO, APARTADO_FORMULARIO, APARTADO_INSCRIPCION } from '../VideoLsu.jsx';
 import SubirVideoLsu from './SubirVideoLsu.jsx';
 
 /** Títulos (##, ###, ####) del texto en Markdown, para sugerirlos como apartados. */
@@ -29,12 +29,12 @@ const fila = (v = {}) => ({ id: `video-${siguiente++}`, section: v.section ?? ''
 export default function SectionVideosField({ post, errors = {} }) {
   const [filas, setFilas] = useState(() => (post.sectionVideos ?? []).map(fila));
   const agregarRef = useRef(null);
-  const sugerencias = [APARTADO_DESTACADO, ...titulosDe(post.body), APARTADO_FORMULARIO];
+  const sugerencias = [APARTADO_DESTACADO, APARTADO_INSCRIPCION, ...titulosDe(post.body), APARTADO_FORMULARIO];
 
   return (
     <Fieldset
       legend="Videos en lengua de señas por apartado"
-      hint="Opcional. Cada video aparece debajo del apartado que elijas: «Información destacada», un título del texto (por ejemplo, «Sobre la propuesta») o «Formulario de postulación». Podés subir el video (MP4 o WebM, hasta 40 MB) con «Subir video», o pegar un enlace de YouTube."
+      hint="Opcional. Cada video aparece debajo del apartado que elijas: «Información destacada», «Inscripción» (estado y fechas), un título del texto (por ejemplo, «Sobre la propuesta») o «Formulario de postulación». Podés subir el video (MP4 o WebM, hasta 40 MB) con «Subir video», o pegar un enlace de YouTube."
     >
       <datalist id="apartados-sugeridos">
         {sugerencias.map((s) => (

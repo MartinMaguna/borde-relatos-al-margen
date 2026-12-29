@@ -12,6 +12,9 @@
  *   nativo: con JAWS + Chrome, un campo vacío con `required` puede anunciarse
  *   como "entrada no válida" antes de que la persona escriba nada.
  * - El error se lee al enfocar el campo y dice "Error:" en texto, no solo en color.
+ *
+ * `media`: contenido entre la aclaración y el control (el video de la pregunta en
+ * lengua de señas), para que se vea antes de responder.
  */
 
 /** id del campo a partir del nombre que usa la API ("image.alt" → "campo-image-alt"). */
@@ -51,12 +54,13 @@ function HintAndError({ id, hint, error }) {
  * `showOptional={false}`: un campo opcional que no dice "(opcional)" (por ejemplo, cuando la
  * consigna del grupo ya explica que hay que completar al menos uno de varios).
  */
-export function TextField({ name, label, hint, error, optional = false, showOptional = true, type = 'text', ...inputProps }) {
+export function TextField({ name, label, hint, error, media, optional = false, showOptional = true, type = 'text', ...inputProps }) {
   const id = fieldId(name);
   return (
     <div className={`field${error ? ' field--error' : ''}`}>
       <Label id={id} label={label} optional={optional && showOptional} />
       <HintAndError id={id} hint={hint} error={error} />
+      {media}
       <input
         id={id}
         name={name}
@@ -71,12 +75,13 @@ export function TextField({ name, label, hint, error, optional = false, showOpti
   );
 }
 
-export function TextArea({ name, label, hint, error, optional = false, rows = 4, ...props }) {
+export function TextArea({ name, label, hint, error, media, optional = false, rows = 4, ...props }) {
   const id = fieldId(name);
   return (
     <div className={`field${error ? ' field--error' : ''}`}>
       <Label id={id} label={label} optional={optional} />
       <HintAndError id={id} hint={hint} error={error} />
+      {media}
       <textarea
         id={id}
         name={name}
@@ -91,12 +96,13 @@ export function TextArea({ name, label, hint, error, optional = false, rows = 4,
   );
 }
 
-export function SelectField({ name, label, hint, error, optional = false, options, ...props }) {
+export function SelectField({ name, label, hint, error, media, optional = false, options, ...props }) {
   const id = fieldId(name);
   return (
     <div className={`field${error ? ' field--error' : ''}`}>
       <Label id={id} label={label} optional={optional} />
       <HintAndError id={id} hint={hint} error={error} />
+      {media}
       <select
         id={id}
         name={name}
@@ -122,7 +128,7 @@ export function SelectField({ name, label, hint, error, optional = false, option
  * enlace del resumen de errores pueda enfocarlo. Con `required`, el grupo es un
  * radiogroup con aria-required (el lector anuncia "obligatorio").
  */
-export function RadioGroup({ name, legend, hint, error, options, defaultValue, optional = false, required = false }) {
+export function RadioGroup({ name, legend, hint, error, media, options, defaultValue, optional = false, required = false }) {
   const id = fieldId(name);
   return (
     <fieldset
@@ -135,6 +141,7 @@ export function RadioGroup({ name, legend, hint, error, options, defaultValue, o
         {optional && <span className="field__optional"> (opcional)</span>}
       </legend>
       <HintAndError id={id} hint={hint} error={error} />
+      {media}
       <div className="radios">
         {options.map((o, i) => (
           <div className="radio" key={o.value}>
@@ -154,11 +161,12 @@ export function RadioGroup({ name, legend, hint, error, options, defaultValue, o
 }
 
 /** Agrupa campos relacionados (p. ej. imagen: URL + texto alternativo). */
-export function Fieldset({ legend, hint, children }) {
+export function Fieldset({ legend, hint, media, children }) {
   return (
     <fieldset className="fieldset fieldset--group">
       <legend className="fieldset__legend">{legend}</legend>
       {hint && <p className="field__hint">{hint}</p>}
+      {media}
       {children}
     </fieldset>
   );

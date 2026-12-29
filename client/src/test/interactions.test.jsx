@@ -101,6 +101,34 @@ describe('Postulación a convocatorias', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  test('las preguntas, el teléfono y la confirmación pueden tener su video en lengua de señas', async () => {
+    const conVideos = {
+      ...callWithForm,
+      applicationForm: {
+        consentVideoUrl: '/lsu/envio.mp4',
+        items: [
+          { key: 'name', type: 'short', label: 'Nombre y apellido', required: true },
+          { key: 'contact', type: 'contact', label: 'Medio de contacto', required: true, signVideoUrl: '/lsu/contacto.mp4', phoneVideoUrl: '/lsu/telefono.mp4' },
+          { key: 'idioma', type: 'choice', label: 'Idioma', options: ['Español', 'LSU'], signVideoUrl: '/lsu/idioma.mp4' },
+          { key: 'desarrollo', type: 'long', label: 'Desarrollo', signVideoUrl: '/lsu/desarrollo.mp4' },
+        ],
+      },
+    };
+    mockApi({ '/posts/convocatorias/convocatoria-antologia': ok(conVideos) });
+    await renderRoute('/convocatorias/convocatoria-antologia');
+    const form = screen.getByRole('region', { name: 'Postulate' });
+    const video = (donde, nombre) => within(donde).getByLabelText(`«${nombre}» en Lengua de Señas Uruguaya`);
+    const contacto = within(form).getByRole('group', { name: 'Medio de contacto' });
+    expect(video(contacto, 'Medio de contacto')).toHaveAttribute('src', '/lsu/contacto.mp4');
+    expect(video(contacto, 'Número de teléfono')).toHaveAttribute('src', '/lsu/telefono.mp4');
+    const idioma = video(within(form).getByRole('group', { name: /Idioma/ }), 'Idioma');
+    // El video va antes de las opciones: se ve antes de responder.
+    expect(idioma.compareDocumentPosition(screen.getByRole('radio', { name: 'Español' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(video(form, 'Desarrollo')).toHaveAttribute('src', '/lsu/desarrollo.mp4');
+    expect(video(form, 'Confirmación y envío')).toHaveAttribute('src', '/lsu/envio.mp4');
+    expect(await axeViolations()).toEqual([]);
+  });
+
   test('el formulario modelo: secciones, lista, opciones y enlace; al enviar, la confirmación recibe el foco', async () => {
     const calls = mockApi({
       '/posts/convocatorias/convocatoria-antologia': ok(callWithForm),
@@ -560,6 +588,28 @@ describe('Postulaciones en talleres', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar postulación' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(calls.find((c) => c.method === 'POST').path).toBe('/posts/talleres/taller/applications');
+  });
+
+  test('portada: en lugar de «Ver todos», «Postulate» lleva al formulario mientras está abierta', async () => {
+    const portada = (callStatus) => ok({ poesia: [], cuentos: [], talleres: [{ ...workshop, callStatus }], convocatorias: [] });
+    mockApi({ '/posts/latest?perCategory=3': portada('abierta') });
+    const { unmount } = await renderRoute('/');
+    const lab = screen.getByRole('region', { name: 'Laboratorio' });
+    expect(within(lab).getByRole('link', { name: 'Postulate a Laboratorio: Taller de escritura' })).toHaveAttribute('href', '/talleres/taller#postular');
+    expect(screen.queryByText(/Ver todos los laboratorios/)).toBeNull();
+    expect(await axeViolations()).toEqual([]);
+    unmount();
+
+    mockApi({ '/posts/latest?perCategory=3': portada('cerrada') });
+    await renderRoute('/');
+    expect(screen.queryByRole('link', { name: /^Postulate/ })).toBeNull();
+  });
+
+  test('el video de «Inscripción» va con el estado y las fechas', async () => {
+    mockApi({ '/posts/talleres/taller': ok({ ...workshop, sectionVideos: [{ section: 'Inscripción', url: '/lsu/inscripciones.mp4' }] }) });
+    await renderRoute('/talleres/taller');
+    const datos = screen.getByRole('region', { name: 'Datos de la inscripción' });
+    expect(within(datos).getByLabelText('«Inscripción» en Lengua de Señas Uruguaya')).toHaveAttribute('src', '/lsu/inscripciones.mp4');
   });
 
   test('con la inscripción cerrada lo dice y no muestra el formulario', async () => {

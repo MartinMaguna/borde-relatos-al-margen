@@ -22,7 +22,9 @@ const INPUT_PROPS = {
 };
 const AUTOCOMPLETE = { name: 'name' };
 
-/** Una pregunta del formulario, según su tipo. Las obligatorias llevan aria-required; las opcionales dicen "(opcional)". */
+/** Video de una pregunta en Lengua de Señas Uruguaya, si tiene. */
+const videoDe = (url, apartado) => (url ? <VideoLsu url={url} apartado={apartado} /> : null);
+
 /**
  * «Medio de contacto» con dos opciones: correo electrónico y número de teléfono.
  * Un grupo con su consigna ("completá al menos uno"); cada campo con su etiqueta
@@ -31,7 +33,7 @@ const AUTOCOMPLETE = { name: 'name' };
 function ContactQuestion({ item, errors }) {
   const name = fieldName(item.key);
   return (
-    <Fieldset legend={item.label} hint={item.hint || undefined}>
+    <Fieldset legend={item.label} hint={item.hint || undefined} media={videoDe(item.signVideoUrl, item.label)}>
       <TextField
         name={`${name}.email`}
         label="Correo electrónico"
@@ -51,6 +53,7 @@ function ContactQuestion({ item, errors }) {
         autoComplete="tel"
         maxLength={40}
         hint="Por ejemplo, 099 123 456."
+        media={videoDe(item.phoneVideoUrl, 'Número de teléfono')}
         optional
         showOptional={false}
         error={errors[`${name}.phone`]}
@@ -59,9 +62,10 @@ function ContactQuestion({ item, errors }) {
   );
 }
 
+/** Una pregunta del formulario, según su tipo. Las obligatorias llevan aria-required; las opcionales dicen "(opcional)". */
 function Question({ item, error, errors }) {
   if (item.type === 'contact') return <ContactQuestion item={item} errors={errors} />;
-  const common = { name: fieldName(item.key), hint: item.hint || undefined, error, optional: !item.required };
+  const common = { name: fieldName(item.key), hint: item.hint || undefined, error, optional: !item.required, media: videoDe(item.signVideoUrl, item.label) };
   if (item.type === 'long') return <TextArea {...common} label={item.label} rows={item.key === 'presentacion' ? 6 : 5} maxLength={30000} />;
   if (item.type === 'select') {
     return (
@@ -185,6 +189,7 @@ export default function ApplicationForm({ post }) {
             )}
 
             {form.privacyText && <p className="application__privacy">{form.privacyText}</p>}
+            {videoDe(form.consentVideoUrl, 'Confirmación y envío')}
             <div className={`field${consentError ? ' field--error' : ''}`}>
               {consentError && (
                 <p id={`${consentId}-error`} className="field__error">

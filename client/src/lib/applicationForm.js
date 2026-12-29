@@ -88,7 +88,7 @@ export function resolveApplicationForm(form) {
   let resolved;
   if (!form || (!form.items?.length && !form.fields && !form.questions?.length)) resolved = BORDE_TEMPLATE;
   else if (!form.items?.length) resolved = fromLegacy(form);
-  else resolved = { intro: form.intro ?? '', consentText: form.consentText || DEFAULT_CONSENT, privacyText: form.privacyText ?? '', items: form.items };
+  else resolved = { intro: form.intro ?? '', consentText: form.consentText || DEFAULT_CONSENT, privacyText: form.privacyText ?? '', consentVideoUrl: form.consentVideoUrl, items: form.items };
 
   const items = resolved.items.map((i) => ({ hint: '', options: [], required: false, ...i }));
   // Por si una configuración vieja o incompleta no los tiene.

@@ -217,7 +217,7 @@ No ocupan espacio en Vercel ni en MongoDB: solo se guardan los enlaces.
 | `image` | `{ url, alt }` o `null`. `url`: una imagen subida (`/api/images/<id>`) o una dirección `https://…`. **`alt` es obligatorio** |
 | `audio` | `{ url, label }` o `null`. **Enlace** https directo a un archivo de audio alojado en otro sitio (`.mp3`, `.m4a`, `.ogg`, `.wav`…); no se sube nada. Los enlaces de Dropbox se pasan a directos. `label` por defecto: "Lectura en voz alta" |
 | `signVideoUrl` | Video de YouTube con la versión en **lengua de señas** (cualquier formato de enlace; se guarda como `youtube.com/watch?v=…`). La API agrega `signVideoId` para insertarlo |
-| `sectionVideos` | Videos en lengua de señas por apartado: `[{ section, url }]`. `section`: «Información destacada», «Formulario de postulación» o un título del texto (se compara sin tildes ni signos). `url`: YouTube, un archivo de `client/public` (por ejemplo `/lsu/como-postular.mp4`, con *faststart*) o un video subido desde el panel con «Subir video» (`/api/lsu-videos/<id>`: MP4 o WebM, hasta 40 MB cada uno y 150 MB entre todos; se guarda en la base en partes de 2 MB, se reordena con *faststart* y se sirve por rangos de hasta 2 MB por el límite de 4,5 MB de Vercel). Cada video se muestra debajo de su apartado |
+| `sectionVideos` | Videos en lengua de señas por apartado: `[{ section, url }]`. `section`: «Información destacada», «Inscripción» (estado y fechas), «Formulario de postulación» o un título del texto (se compara sin tildes ni signos). `url`: YouTube, un archivo de `client/public` (por ejemplo `/lsu/como-postularte.mp4`, con *faststart*) o un video subido desde el panel con «Subir video» (`/api/lsu-videos/<id>`: MP4 o WebM, hasta 40 MB cada uno y 150 MB entre todos; se guarda en la base en partes de 2 MB, se reordena con *faststart* y se sirve por rangos de hasta 2 MB por el límite de 4,5 MB de Vercel). Cada video se muestra debajo de su apartado |
 | `status` | `draft` · `published`. `publishedAt` se registra la primera vez que se publica |
 | `deadline`, `basesUrl` | Solo convocatorias; `deadline` obligatorio. Una fecha sola (`2026-11-30`) vale hasta las 23:59 de ese día (UTC-3) |
 | `callStatus` | Calculado: `abierta` / `cerrada` según `deadline` |
@@ -383,6 +383,15 @@ Ver [docs/accesibilidad.md](docs/accesibilidad.md).
 - Formulario de postulación: cada sección puede llevar un video de YouTube que la explica en Lengua de Señas Uruguaya.
 - `/escribamos-entonces`: poesía colectiva. Moderación en el panel → Versos.
 - Prompt, puesta en marcha y verificación: [docs/obra-escribamos.md](docs/obra-escribamos.md).
+
+## Escuchar la página
+
+En las publicaciones de Laboratorio y Convocatorias, el botón «Escuchar esta página» dice todo el texto en orden, incluido el formulario. El texto lo arma `server/src/utils/lectura.js` en segmentos cortos (`GET /api/posts/:categoria/:slug/lectura`).
+
+- **Voz neuronal** (`server/src/utils/voz.js`): se genera con AI Gateway de Vercel, una sola vez por segmento, y queda en la base (`GET /api/lecturas/:id`). No usa claves: la función se identifica con su token de Vercel. Gasta del crédito gratuito mensual, que **pide registrar una tarjeta** en el panel de Vercel → AI Gateway. Se generan solos después de una visita.
+- **Voz del dispositivo**: mientras no estén todos los audios (o si la voz neuronal no está habilitada), se usa la voz en español más natural del navegador (`client/src/lib/voces.js`). Edge trae Valentina y Mateo, de Uruguay.
+
+En el formulario de postulación, cada sección y cada pregunta puede tener su video en lengua de señas (`signVideoUrl`), además del teléfono (`phoneVideoUrl`) y la confirmación (`consentVideoUrl`).
 
 ## Velocidad de carga
 
