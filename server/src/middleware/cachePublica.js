@@ -55,8 +55,9 @@ export function cachePublica(req, res, next) {
 export async function borrarCache() {
   if (!process.env.VERCEL) return;
   try {
-    const { dangerouslyDeleteByTag, getContext } = await import('@vercel/functions');
-    if (!getContext().purge) throw new Error('la función no tiene acceso al borrado');
+    const { dangerouslyDeleteByTag } = await import('@vercel/functions');
+    // Sin este acceso, dangerouslyDeleteByTag no hace nada y no avisa.
+    if (!globalThis[Symbol.for('@vercel/request-context')]?.get?.()?.purge) throw new Error('la función no tiene acceso al borrado');
     await Promise.race([
       dangerouslyDeleteByTag(ETIQUETA),
       new Promise((_, rechazar) => setTimeout(() => rechazar(new Error('tardó demasiado')), 3000).unref()),

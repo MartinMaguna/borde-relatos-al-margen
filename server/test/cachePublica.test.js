@@ -2,7 +2,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import request from 'supertest';
-import { borrarCacheAlGuardar, segundosHastaCambio } from '../src/middleware/cachePublica.js';
+import { borrarCache, borrarCacheAlGuardar, segundosHastaCambio } from '../src/middleware/cachePublica.js';
 import { createEditor, loginAgent, postData, startTestDb } from './helpers.js';
 
 let db;
@@ -62,4 +62,26 @@ test('al guardar en el panel se borra la caché antes de responder; al leer o si
   assert.deepEqual(pasos, []);
   assert.deepEqual((await request(prueba).put('/')).body, { ok: true });
   assert.deepEqual(pasos, ['borrada']);
+});
+
+test('en Vercel, el borrado llega a la red con la etiqueta (con el paquete real); si no hay acceso, avisa', async () => {
+  const contexto = Symbol.for('@vercel/request-context');
+  const borradas = [];
+  const avisos = [];
+  const { warn } = console;
+  console.warn = (...a) => avisos.push(a.join(' '));
+  process.env.VERCEL = '1';
+  try {
+    globalThis[contexto] = { get: () => ({ purge: { dangerouslyDeleteByTag: async (etiqueta) => borradas.push(etiqueta) } }) };
+    await borrarCache();
+    assert.deepEqual(borradas, ['contenido']);
+    assert.deepEqual(avisos, []);
+    globalThis[contexto] = { get: () => ({}) };
+    await borrarCache();
+    assert.match(avisos[0], /no tiene acceso/);
+  } finally {
+    delete process.env.VERCEL;
+    delete globalThis[contexto];
+    console.warn = warn;
+  }
 });
